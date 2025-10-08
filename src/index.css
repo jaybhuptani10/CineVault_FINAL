@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+body{
+  font-family: "Montserrat", sans-serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+}
+.head-font{
+  font-family: "Anta", sans-serif;
+  font-weight: 800;
+  font-style: normal;
+  
+}
