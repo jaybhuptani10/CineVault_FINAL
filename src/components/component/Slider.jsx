@@ -50,7 +50,7 @@ const Slider = ({ movies = [], loading = false }) => {
   const canGoPrev = currentIndex > 0;
 
   return (
-    <div className="w-full bg-gray-900">
+    <div className="w-full ">
       <div className="relative">
         <div className="overflow-hidden">
           <div

@@ -29,8 +29,6 @@ const Hero = ({
   ratingOptions,
   userRating,
 }) => {
-  const { data, isLoading, error } = useGetMovieDetailsQuery(278);
-  console.log(data);
   return (
     <div className="relative min-h-screen flex items-center">
       {/* Background Image */}

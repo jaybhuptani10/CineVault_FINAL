@@ -16,176 +16,42 @@ import {
   Award,
 } from "lucide-react";
 import Hero from "./Hero";
+import { useParams } from "react-router-dom";
+import axios from "axios";
+import {
+  useGetMovieDetailsQuery,
+  useGetMovieCreditsQuery,
+  useGetMovieKeywordsQuery,
+  useGetMovieRecommendationsQuery,
+  useGetMovieReviewsQuery,
+  useGetMovieWatchProvidersQuery,
+} from "../../store/MovieDetailSlice";
+import Slider from "../component/Slider";
 
 const MovieDetails = () => {
+  const { id } = useParams(); // Get movie ID from URL
+  const { data: movieData, isLoading: isLoadingMovie } =
+    useGetMovieDetailsQuery(id);
+  const { data: credits, isLoading: isLoadingCredits } =
+    useGetMovieCreditsQuery(id);
+  const { data: keywords, isLoading: isLoadingKeywords } =
+    useGetMovieKeywordsQuery(id);
+  const { data: recommendations, isLoading: isLoadingRecommendations } =
+    useGetMovieRecommendationsQuery(id);
+  const { data: reviews, isLoading: isLoadingReviews } =
+    useGetMovieReviewsQuery(id);
+  const { data: watchProviders, isLoading: isLoadingProviders } =
+    useGetMovieWatchProvidersQuery(id);
   const [isInWatchlist, setIsInWatchlist] = useState(false);
   const [isWatched, setIsWatched] = useState(false);
   const [userRating, setUserRating] = useState("");
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [userReview, setUserReview] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
+  const [visibleReviews, setVisibleReviews] = useState(3);
+  const [rating, setRating] = useState(null);
 
   // Sample movie data
-  const movieData = {
-    id: 278,
-    title: "The Shawshank Redemption",
-    original_title: "The Shawshank Redemption",
-    tagline: "Fear can hold you prisoner. Hope can set you free.",
-    overview:
-      "Imprisoned in the 1940s for the double murder of his wife and her lover, upstanding banker Andy Dufresne begins a new life at the Shawshank prison, where he puts his accounting skills to work for an amoral warden. During his long stretch in prison, Dufresne comes to be admired by the other inmates -- including an older prisoner named Red -- for his integrity and unquenchable sense of hope.",
-    poster_path: "/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg",
-    backdrop_path: "/pNjh59JSxChQktamG3LMp9ZoQzp.jpg",
-    release_date: "1994-09-23",
-    runtime: 142,
-    vote_average: 8.712,
-    vote_count: 28865,
-    budget: 25000000,
-    revenue: 28341469,
-    genres: [
-      { id: 18, name: "Drama" },
-      { id: 80, name: "Crime" },
-    ],
-    production_companies: [
-      {
-        id: 97,
-        name: "Castle Rock Entertainment",
-        logo_path: "/qv3ih9pR9w2XNKZDsqDqAGuZjqc.png",
-      },
-    ],
-  };
-
-  const cast = [
-    {
-      id: 504,
-      name: "Tim Robbins",
-      character: "Andy Dufresne",
-      profile_path: "/djLVFETFTvPyVUdrd7aLVykobof.jpg",
-    },
-    {
-      id: 192,
-      name: "Morgan Freeman",
-      character: "Ellis Boyd 'Red' Redding",
-      profile_path: "/jPsLqiYGSofU4s6BjrxnefMfabb.jpg",
-    },
-  ];
-
-  const crew = [
-    {
-      id: 4028,
-      name: "Niki Marvin",
-      job: "Producer",
-    },
-    {
-      id: 153,
-      name: "Thomas Newman",
-      job: "Original Music Composer",
-    },
-    {
-      id: 151,
-      name: "Roger Deakins",
-      job: "Director of Photography",
-    },
-  ];
-
-  const keywords = [
-    { id: 378, name: "prison" },
-    { id: 6054, name: "friendship" },
-  ];
-
-  const reviews = [
-    {
-      author: "elshaarawy",
-      rating: 9,
-      content: "very good movie 9.5/10",
-      created_at: "2016-04-29T18:08:41.892Z",
-    },
-    {
-      author: "MovieBuff92",
-      rating: 10,
-      content:
-        "An absolute masterpiece that stands the test of time. The performances by Tim Robbins and Morgan Freeman are nothing short of spectacular. Every scene is crafted with precision and emotional depth.",
-      created_at: "2023-08-15T14:22:18.892Z",
-    },
-    {
-      author: "CinemaLover",
-      rating: 8,
-      content:
-        "One of the greatest films ever made. The story of hope and redemption is beautifully told. The cinematography and score complement the narrative perfectly.",
-      created_at: "2024-01-10T09:15:32.892Z",
-    },
-  ];
-
-  const watchProviders = {
-    US: {
-      link: "https://www.themoviedb.org/movie/278-the-shawshank-redemption/watch?locale=US",
-      flatrate: [
-        {
-          logo_path: "/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
-          provider_id: 8,
-          provider_name: "Netflix",
-        },
-      ],
-      rent: [
-        {
-          logo_path: "/peURlLlr8jggOwK53fJ5wdQl05y.jpg",
-          provider_id: 2,
-          provider_name: "Apple TV",
-        },
-      ],
-      buy: [
-        {
-          logo_path: "/q6tl6Ib6X5FT80RMlcDbexIo4St.jpg",
-          provider_id: 3,
-          provider_name: "Google Play Movies",
-        },
-      ],
-    },
-  };
-
-  const recommendations = [
-    {
-      id: 238,
-      title: "The Godfather",
-      original_title: "The Godfather",
-      overview:
-        "Spanning the years 1945 to 1955, a chronicle of the fictional Italian-American Corleone crime family. When organized crime family patriarch, Vito Corleone barely survives an attempt on his life, his youngest son, Michael steps in to take care of the would-be killers, launching a campaign of bloody revenge.",
-      poster_path: "/3bhkrj58Vtu7enYsRolD1fZdja1.jpg",
-      backdrop_path: "/tmU7GeKVybMWFButWEGl2M4GeiP.jpg",
-      vote_average: 8.685,
-      vote_count: 21821,
-      release_date: "1972-03-14",
-      genre_ids: [18, 80],
-      popularity: 29.5787,
-    },
-    {
-      id: 424,
-      title: "Schindler's List",
-      original_title: "Schindler's List",
-      overview:
-        "The true story of how businessman Oskar Schindler saved over a thousand Jewish lives from the Nazis while they worked as slaves in his factory during World War II.",
-      poster_path: "/sF1U4EUQS8YHUYjNl3pMGNIQyr0.jpg",
-      backdrop_path: "/zb6fM1CX41D9rF9hdgclu0peUmy.jpg",
-      vote_average: 8.566,
-      vote_count: 16691,
-      release_date: "1993-12-15",
-      genre_ids: [18, 36, 10752],
-      popularity: 13.2439,
-    },
-    {
-      id: 680,
-      title: "Pulp Fiction",
-      original_title: "Pulp Fiction",
-      overview:
-        "A burger-loving hit man, his philosophical partner, a drug-addled gangster's moll and a washed-up boxer converge in this sprawling, comedic crime caper.",
-      poster_path: "/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg",
-      backdrop_path: "/suaEOtk1N1sgg2MTM7oZd2cfVp3.jpg",
-      vote_average: 8.488,
-      vote_count: 27482,
-      release_date: "1994-09-10",
-      genre_ids: [18, 80],
-      popularity: 98.412,
-    },
-  ];
 
   const ratingOptions = [
     {
@@ -256,8 +122,6 @@ const MovieDetails = () => {
     }).format(amount);
   };
 
-  // Moctale Meter Component
-
   const tabs = [
     { id: "overview", label: "Overview", icon: Award },
     { id: "cast", label: "Cast", icon: Users },
@@ -265,6 +129,24 @@ const MovieDetails = () => {
     { id: "media", label: "Media", icon: Camera },
     { id: "recommendations", label: "More", icon: ChevronRight },
   ];
+
+  if (
+    isLoadingMovie ||
+    isLoadingCredits ||
+    isLoadingKeywords ||
+    isLoadingRecommendations ||
+    isLoadingReviews ||
+    isLoadingProviders
+  ) {
+    return <div>Loading...</div>;
+  }
+  const { cast = [], crew = [] } = credits || {};
+  const movieKeywords = keywords?.keywords || [];
+  const recommendedMovies = recommendations?.results || [];
+  console.log(recommendedMovies);
+  const movieReviews = reviews?.results || [];
+  const WatchProvidersIn = watchProviders?.results?.IN || {};
+  // console.log(WatchProvidersIn);
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -275,6 +157,7 @@ const MovieDetails = () => {
         isInWatchlist={isInWatchlist}
         isWatched={isWatched}
         setIsInWatchlist={setIsInWatchlist}
+        setIsWatched={setIsWatched}
         setShowReviewModal={setShowReviewModal}
         ratingOptions={ratingOptions}
         userRating={userRating}
@@ -357,7 +240,7 @@ const MovieDetails = () => {
                   <div>
                     <h2 className="text-2xl font-bold mb-4">Keywords</h2>
                     <div className="flex flex-wrap gap-2">
-                      {keywords.map((keyword) => (
+                      {movieKeywords.map((keyword) => (
                         <span
                           key={keyword.id}
                           className="px-3 py-2 bg-gradient-to-r from-gray-700 to-gray-600 rounded-full text-sm font-medium border border-gray-500/50 hover:from-gray-600 hover:to-gray-500 transition-all"
@@ -442,103 +325,101 @@ const MovieDetails = () => {
                   <Play className="w-6 h-6 text-green-400" />
                   Where to Watch
                 </h2>
-                {Object.entries(watchProviders).map(([country, providers]) => (
-                  <div key={country} className="space-y-6">
-                    <h3 className="text-xl font-semibold flex items-center gap-2">
-                      <Globe className="w-5 h-5" />
-                      {country === "US" ? "United States" : country}
-                    </h3>
+                <div className="space-y-6">
+                  <h3 className="text-xl font-semibold flex items-center gap-2">
+                    <Globe className="w-5 h-5" />
+                    India
+                  </h3>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {providers.flatrate && (
-                        <div className="bg-gradient-to-br from-green-600/20 to-green-800/20 rounded-xl p-6 border border-green-500/30">
-                          <h4 className="text-lg font-semibold mb-4 text-green-400">
-                            🎬 Stream
-                          </h4>
-                          <div className="space-y-3">
-                            {providers.flatrate.map((provider) => (
-                              <div
-                                key={provider.provider_id}
-                                className="flex items-center gap-3 p-3 bg-white/10 rounded-lg hover:bg-white/20 transition-all"
-                              >
-                                <img
-                                  src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
-                                  alt={provider.provider_name}
-                                  className="w-10 h-10 rounded-lg"
-                                />
-                                <span className="font-medium">
-                                  {provider.provider_name}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {WatchProvidersIn.flatrate && (
+                      <div className="bg-gradient-to-br from-green-600/20 to-green-800/20 rounded-xl p-6 border border-green-500/30">
+                        <h4 className="text-lg font-semibold mb-4 text-green-400">
+                          🎬 Stream
+                        </h4>
+                        <div className="space-y-3">
+                          {WatchProvidersIn.flatrate.map((provider) => (
+                            <div
+                              key={provider.provider_id}
+                              className="flex items-center gap-3 p-3 bg-white/10 rounded-lg hover:bg-white/20 transition-all"
+                            >
+                              <img
+                                src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
+                                alt={provider.provider_name}
+                                className="w-10 h-10 rounded-lg"
+                              />
+                              <span className="font-medium">
+                                {provider.provider_name}
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                      )}
+                      </div>
+                    )}
 
-                      {providers.rent && (
-                        <div className="bg-gradient-to-br from-yellow-600/20 to-yellow-800/20 rounded-xl p-6 border border-yellow-500/30">
-                          <h4 className="text-lg font-semibold mb-4 text-yellow-400">
-                            💰 Rent
-                          </h4>
-                          <div className="space-y-3">
-                            {providers.rent.map((provider) => (
-                              <div
-                                key={provider.provider_id}
-                                className="flex items-center gap-3 p-3 bg-white/10 rounded-lg hover:bg-white/20 transition-all"
-                              >
-                                <img
-                                  src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
-                                  alt={provider.provider_name}
-                                  className="w-10 h-10 rounded-lg"
-                                />
-                                <span className="font-medium">
-                                  {provider.provider_name}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
+                    {WatchProvidersIn.rent && (
+                      <div className="bg-gradient-to-br from-yellow-600/20 to-yellow-800/20 rounded-xl p-6 border border-yellow-500/30">
+                        <h4 className="text-lg font-semibold mb-4 text-yellow-400">
+                          💰 Rent
+                        </h4>
+                        <div className="space-y-3 cursor-pointer">
+                          {WatchProvidersIn.rent.map((provider) => (
+                            <div
+                              key={provider.provider_id}
+                              className="flex items-center gap-3 p-3 bg-white/10 rounded-lg hover:bg-white/20 transition-all"
+                            >
+                              <img
+                                src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
+                                alt={provider.provider_name}
+                                className="w-10 h-10 rounded-lg"
+                              />
+                              <span className="font-medium">
+                                {provider.provider_name}
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                      )}
+                      </div>
+                    )}
 
-                      {providers.buy && (
-                        <div className="bg-gradient-to-br from-blue-600/20 to-blue-800/20 rounded-xl p-6 border border-blue-500/30">
-                          <h4 className="text-lg font-semibold mb-4 text-blue-400">
-                            🛒 Buy
-                          </h4>
-                          <div className="space-y-3">
-                            {providers.buy.map((provider) => (
-                              <div
-                                key={provider.provider_id}
-                                className="flex items-center gap-3 p-3 bg-white/10 rounded-lg hover:bg-white/20 transition-all"
-                              >
-                                <img
-                                  src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
-                                  alt={provider.provider_name}
-                                  className="w-10 h-10 rounded-lg"
-                                />
-                                <span className="font-medium">
-                                  {provider.provider_name}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
+                    {WatchProvidersIn.buy && (
+                      <div className="bg-gradient-to-br from-blue-600/20 to-blue-800/20 rounded-xl p-6 border border-blue-500/30">
+                        <h4 className="text-lg font-semibold mb-4 text-blue-400">
+                          🛒 Buy
+                        </h4>
+                        <div className="space-y-3 cursor-pointer">
+                          {WatchProvidersIn.buy.map((provider) => (
+                            <div
+                              key={provider.provider_id}
+                              className="flex items-center gap-3 p-3 bg-white/10 rounded-lg hover:bg-white/20 transition-all"
+                            >
+                              <img
+                                src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
+                                alt={provider.provider_name}
+                                className="w-10 h-10 rounded-lg"
+                              />
+                              <span className="font-medium">
+                                {provider.provider_name}
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                      )}
-                    </div>
-
-                    <div className="text-center">
-                      <a
-                        href={providers.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 rounded-xl font-semibold transition-all duration-300 shadow-lg"
-                      >
-                        <Play className="w-5 h-5" />
-                        View All Watch Options
-                      </a>
-                    </div>
+                      </div>
+                    )}
                   </div>
-                ))}
+
+                  <div className="text-center">
+                    <a
+                      href={WatchProvidersIn.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 rounded-xl font-semibold transition-all duration-300 shadow-lg"
+                    >
+                      <Play className="w-5 h-5" />
+                      View All Watch Options
+                    </a>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -594,54 +475,140 @@ const MovieDetails = () => {
             )}
           </div>
         </div>
+        <div className="bg-gradient-to-b from-gray-900 to-black py-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            {/* Title Section */}
+            <div className="mb-8">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg">
+                    <ChevronRight className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-3xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
+                      Recommended Movies
+                    </h2>
+                    <p className="text-gray-400 text-sm mt-1">
+                      Discover similar films you might enjoy
+                    </p>
+                  </div>
+                </div>
+                <div className="hidden md:flex items-center gap-2 text-sm text-gray-400">
+                  <span className="px-3 py-1 bg-white/5 rounded-full border border-white/10">
+                    {recommendedMovies.length} Movies
+                  </span>
+                </div>
+              </div>
+              <div className="h-1 w-full bg-gradient-to-r from-transparent via-purple-500/50 to-transparent rounded-full"></div>
+            </div>
+
+            {/* Slider */}
+            <Slider movies={recommendedMovies} />
+          </div>
+        </div>
       </div>
+
       {/* Reviews Section - Moved below tabs */}
       <div className="bg-gradient-to-b from-gray-900 to-black">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-6 lg:p-8">
-            <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-              <Star className="w-6 h-6 text-yellow-400" />
-              User Reviews
-            </h2>
-            <div className="space-y-6">
-              {reviews.map((review, index) => (
-                <div
-                  key={index}
-                  className="bg-gradient-to-r from-white/5 to-white/10 rounded-xl p-6 border border-white/10"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                        <span className="font-bold text-sm">
-                          {review.author.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                      <span className="font-semibold">{review.author}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`w-4 h-4 ${
-                              i < Math.floor(review.rating / 2)
-                                ? "text-yellow-400 fill-current"
-                                : "text-gray-600"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                      <span className="text-sm text-gray-400">
-                        {new Date(review.created_at).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-                  <p className="text-gray-200 leading-relaxed">
-                    {review.content}
-                  </p>
-                </div>
-              ))}
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold flex items-center gap-2">
+                <Star className="w-6 h-6 text-yellow-400" />
+                User Reviews
+              </h2>
+              <span className="text-sm text-gray-400 bg-white/5 px-3 py-1 rounded-full border border-white/10">
+                {movieReviews.length} Reviews
+              </span>
             </div>
+
+            {movieReviews.length === 0 ? (
+              <div className="text-center py-12">
+                <Star className="w-16 h-16 text-gray-600 mx-auto mb-4" />
+                <p className="text-gray-400 text-lg">No reviews yet</p>
+                <p className="text-gray-500 text-sm mt-2">
+                  Be the first to review this movie!
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-6">
+                  {movieReviews
+                    .slice(0, visibleReviews)
+                    .map((review, index) => (
+                      <div
+                        key={index}
+                        className="bg-gradient-to-r from-white/5 to-white/10 rounded-xl p-6 border border-white/10 hover:border-white/20 transition-all"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+                          <div className="flex items-center gap-2">
+                            <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                              <span className="font-bold text-sm">
+                                {review.author.charAt(0).toUpperCase()}
+                              </span>
+                            </div>
+                            <span className="font-semibold">
+                              {review.author}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1">
+                              {[...Array(5)].map((_, i) => (
+                                <Star
+                                  key={i}
+                                  className={`w-4 h-4 ${
+                                    review.author_details?.rating &&
+                                    i <
+                                      Math.floor(
+                                        review.author_details.rating / 2
+                                      )
+                                      ? "text-yellow-400 fill-current"
+                                      : "text-gray-600"
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <span className="text-sm text-gray-400">
+                              {new Date(review.created_at).toLocaleDateString()}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-gray-200 leading-relaxed">
+                          {review.content}
+                        </p>
+                      </div>
+                    ))}
+                </div>
+
+                {/* Load More Button */}
+                {visibleReviews < movieReviews.length && (
+                  <div className="text-center mt-8">
+                    <button
+                      onClick={() => setVisibleReviews((prev) => prev + 3)}
+                      className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-xl font-semibold transition-all duration-300 shadow-lg hover:shadow-purple-500/50"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                      Load More Reviews ({movieReviews.length -
+                        visibleReviews}{" "}
+                      remaining)
+                    </button>
+                  </div>
+                )}
+
+                {/* Show Less Button (when more than 3 are visible) */}
+                {visibleReviews > 3 &&
+                  visibleReviews >= movieReviews.length && (
+                    <div className="text-center mt-4">
+                      <button
+                        onClick={() => setVisibleReviews(3)}
+                        className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 hover:bg-white/20 rounded-xl font-semibold transition-all duration-300"
+                      >
+                        Show Less
+                      </button>
+                    </div>
+                  )}
+              </>
+            )}
           </div>
         </div>
       </div>

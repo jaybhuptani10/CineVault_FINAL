@@ -8,11 +8,11 @@ const MovieListing = ({ endpoint }) => {
   const movies = useSelector(
     (state) => state.movies.moviesByEndpoint[endpoint] || []
   );
+
   const loading = useSelector(
     (state) => state.movies.loadingByEndpoint[endpoint]
   );
   const error = useSelector((state) => state.movies.errorByEndpoint[endpoint]);
-  console.log(movies);
 
   useEffect(() => {
     dispatch(fetchMovies(endpoint));
