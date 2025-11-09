@@ -1,12 +1,13 @@
 import React from "react";
 import StaggeredMenu from "../component/StaggeredMenu";
 import logo from "../../assets/logo.png";
+
 const Navbar = () => {
   const menuItems = [
     { label: "Home", ariaLabel: "Go to home page", link: "/" },
     { label: "About", ariaLabel: "Learn about us", link: "/about" },
     { label: "Services", ariaLabel: "View our services", link: "/services" },
-    { label: "Contact", ariaLabel: "Get in touch", link: "/contact" },
+    { label: "Profile", ariaLabel: "View your profile", link: "/profile" },
   ];
 
   const socialItems = [
@@ -14,9 +15,11 @@ const Navbar = () => {
     { label: "GitHub", link: "https://github.com" },
     { label: "LinkedIn", link: "https://linkedin.com" },
   ];
+
   return (
-    <div className="h-[100%] w-[100%] absolute top-0 left-0 z-30 pointer-events-none">
+    <div className="fixed top-0 left-0 w-full h-screen z-30 pointer-events-none">
       <StaggeredMenu
+        className="pointer-events-none"
         position="right"
         items={menuItems}
         socialItems={socialItems}

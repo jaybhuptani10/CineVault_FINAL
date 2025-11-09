@@ -8,9 +8,23 @@ import PixelTransition from "./component/PixelTransition";
 import Features from "./Home Page comp/Features";
 import Movies from "./component/Movies";
 import MovieListing from "./Home Page comp/MovieListing";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchUserProfile } from "../store/authSlice";
 
 const Home = () => {
   const [scrollY, setScrollY] = useState(0);
+  const dispatch = useDispatch();
+  const auth = useSelector((state) => state.auth);
+  console.log("Auth State in Home:", auth);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    // If a token exists and we don't already have a user in store, fetch profile
+    if (token && !auth?.user) {
+      dispatch(fetchUserProfile());
+    }
+    // only run on mount or when auth.user changes
+  }, [dispatch, auth?.user]);
 
   useEffect(() => {
     const handleScroll = () => setScrollY(window.scrollY);
@@ -33,7 +47,10 @@ const Home = () => {
         <div className="absolute inset-0 flex flex-col items-center justify-center z-20 pointer-events-none px-4 sm:px-6 lg:px-8">
           {/* Cinema Lovers Badge */}
           <div className="bg-[rgba(40,40,60,0.8)] backdrop-blur-md text-white rounded-full px-4 py-2 sm:px-6 sm:py-3 text-sm sm:text-base mb-6 sm:mb-8 font-medium tracking-wide shadow-2xl pointer-events-auto flex items-center z-20 border border-white/20">
-            <span className="mr-2 text-lg">⧉</span> Cinema Lovers
+            <span className="mr-2 text-lg">⧉</span>{" "}
+            {auth.user
+              ? `Welcome, ${auth.user.user.fullName}`
+              : "Cinema Lovers"}
           </div>
 
           {/* Main Title */}
@@ -57,11 +74,11 @@ const Home = () => {
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-center justify-center w-full max-w-md sm:max-w-none mx-auto">
-            <button className="bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-full px-6 py-3 sm:px-8 sm:py-4 text-base sm:text-lg font-bold shadow-2xl pointer-events-auto hover:from-purple-700 hover:to-blue-700 transition-all duration-300 hover:scale-105 hover:shadow-purple-500/25 w-full sm:w-auto">
-              Get Started
+            <button className="bg-gradient-to-r cursor-pointer from-purple-600 to-blue-600 text-white rounded-full px-6 py-3 sm:px-8 sm:py-4 text-base sm:text-lg font-bold shadow-2xl pointer-events-auto hover:from-purple-700 hover:to-blue-700 transition-all duration-300 hover:scale-105 hover:shadow-purple-500/25 w-full sm:w-auto">
+              {auth.user ? "Profile" : "Get Started"}
             </button>
-            <button className="bg-white/20 backdrop-blur-sm text-white border-2 border-white/40 rounded-full px-6 py-3 sm:px-8 sm:py-4 text-base sm:text-lg font-medium pointer-events-auto hover:bg-white/30 transition-all duration-300 hover:scale-105 w-full sm:w-auto">
-              Learn More
+            <button className="bg-red-800 cursor-pointer backdrop-blur-sm text-white border-2 border-white/40 rounded-full px-6 py-3 sm:px-8 sm:py-4 text-base sm:text-lg font-medium pointer-events-auto hover:bg-white/30 transition-all duration-300 hover:scale-105 w-full sm:w-auto">
+              {auth.user ? "Watched Movies" : "Learn More"}
             </button>
           </div>
         </div>

@@ -15,15 +15,22 @@ export const fetchUserProfile = createAsyncThunk(
   "auth/fetchUserProfile",
   async (_, { getState, rejectWithValue }) => {
     try {
-      const token = getState().auth.token || localStorage.getItem("authToken"); // fallback
+      // Prefer token from state; fall back to localStorage key 'token'
+      const token = getState()?.auth?.token || localStorage.getItem("token");
+
+      if (!token) {
+        return rejectWithValue("No authentication token found");
+      }
 
       const response = await axios.get("/user/profile", {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
-      console.log("Fetched user profile:", response.data);
-      return response.data;
+
+      // Some APIs return data under `data.data` while others return under `data`.
+      // Return the inner payload when available, otherwise return the response.data
+      return response.data?.data ?? response.data;
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message);
     }

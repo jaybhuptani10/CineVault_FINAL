@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Film,
   TrendingUp,
@@ -16,12 +16,33 @@ import {
   Trash2,
   Heart,
 } from "lucide-react";
+import Navbar from "../Navbar/Navbar";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchUserProfile } from "../../store/authSlice";
+import FavouriteFilms from "./FavouriteFilms";
+import FavouriteMovieModal from "./FavouriteMovieModal";
+import { fetchFavorites } from "../../store/favouriteMoviesSlice";
 
 const Profile = () => {
   const [activeTab, setActiveTab] = useState("profile");
   const [activeFilmTab, setActiveFilmTab] = useState("all");
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAddFavoriteModal, setShowAddFavoriteModal] = useState(false);
+  const dispatch = useDispatch();
+  const auth = useSelector((state) => state.auth);
+  const favorites = useSelector((state) => state.favorites.favorites);
+  const favoritesLoading = useSelector((state) => state.favorites.loading);
+  const favoritesError = useSelector((state) => state.favorites.error);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    // If a token exists and we don't already have a user in store, fetch profile
+    if (token && !auth?.user) {
+      dispatch(fetchUserProfile());
+      dispatch(fetchFavorites());
+    }
+    // only run on mount or when auth.user changes
+  }, [dispatch, auth?.user]);
 
   const stats = [
     {
@@ -67,16 +88,8 @@ const Profile = () => {
     { id: "skip", label: "Skip", count: 100, icon: Eye },
   ];
 
-  const [favoriteFilms] = useState([
-    {
-      title: "Jab We Met",
-      color: "from-yellow-500 to-orange-600",
-      year: "2007",
-    },
-    { title: "Iron Man", color: "from-red-600 to-red-800", year: "2008" },
-    { title: "Inception", color: "from-blue-600 to-indigo-800", year: "2010" },
-    { title: "The Dark Knight", color: "from-gray-800 to-black", year: "2008" },
-  ]);
+  // favorites are stored in the Redux slice; derive from selector above
+  // (no local state needed)
 
   const recentActivity = [
     { type: "watched", title: "Oppenheimer", rating: 4.5, time: "2 hours ago" },
@@ -86,7 +99,7 @@ const Profile = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white relative overflow-hidden">
       <style>{`
         @keyframes gradient-x {
           0%, 100% { background-position: 0% 50%; }
@@ -160,9 +173,9 @@ const Profile = () => {
           animation: slideInRight 0.6s ease-out forwards;
         }
       `}</style>
-
+      <Navbar />
       {/* Animated Background */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-50">
         <div className="absolute top-20 left-10 w-72 h-72 bg-purple-600/10 rounded-full blur-3xl animate-pulse"></div>
         <div
           className="absolute bottom-20 right-10 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl animate-pulse"
@@ -190,7 +203,11 @@ const Profile = () => {
                 <div className="absolute -inset-4 bg-gradient-to-r from-purple-500 via-pink-500 to-blue-500 rounded-full blur-xl opacity-75 transition-all duration-500 animate-spin-slow"></div>
                 <div className="relative">
                   <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white/30 shadow-2xl backdrop-blur-sm bg-gradient-to-br from-purple-600 via-pink-600 to-blue-600 flex items-center justify-center text-5xl font-bold animate-float">
-                    JB
+                    <img
+                      className="w-full h-full object-cover"
+                      src={auth.user?.user.profilePic}
+                      alt=""
+                    />
                   </div>
                   <button className="absolute bottom-0 right-0 p-2.5 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full shadow-lg hover:scale-110 transition-all duration-300 animate-bounce-slow border-2 border-white/20">
                     <Edit3 size={18} />
@@ -201,7 +218,7 @@ const Profile = () => {
               {/* Enhanced Profile Info */}
               <div className="flex-1 text-center md:text-left">
                 <h1 className="text-5xl font-bold mb-3 bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent animate-gradient-x">
-                  Jay Bhuptani
+                  {auth.user?.user.fullName}
                 </h1>
                 <p className="text-gray-400 mb-5 text-lg">
                   Movie Enthusiast • Cinephile • Film Critic
@@ -298,50 +315,23 @@ const Profile = () => {
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Enhanced Favorite Films */}
-            <div className="relative group/fav">
-              <div className="absolute -inset-1 bg-gradient-to-r from-yellow-600 to-orange-600 rounded-2xl blur opacity-20 group-hover/fav:opacity-30 transition-all duration-500"></div>
-              <div className="relative bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-xl rounded-2xl p-6 border border-gray-700/50 shadow-xl">
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-bold flex items-center gap-2">
-                    <div className="p-2 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-lg animate-pulse-slow">
-                      <Star className="text-white" fill="currentColor" />
-                    </div>
-                    Favorite Films
-                  </h2>
-                  <button
-                    onClick={() => setShowAddFavoriteModal(true)}
-                    className="p-2 bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 rounded-lg transition-all duration-300 hover:scale-110 shadow-lg hover:shadow-yellow-500/30"
-                  >
-                    <Plus size={20} />
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {favoriteFilms.map((film, idx) => (
-                    <div
-                      key={idx}
-                      className="group/film relative overflow-hidden rounded-xl cursor-pointer animate-slideInUp"
-                      style={{ animationDelay: `${idx * 0.1}s` }}
-                    >
-                      <div
-                        className={`aspect-[2/3] bg-gradient-to-br ${film.color} flex items-end p-4 hover:scale-105 transition-all duration-500 shadow-lg hover:shadow-2xl`}
-                      >
-                        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent opacity-60 group-hover/film:opacity-80 transition-opacity duration-300"></div>
-                        <button className="absolute top-2 right-2 p-1.5 bg-red-500/80 hover:bg-red-500 rounded-full opacity-0 group-hover/film:opacity-100 transition-all duration-300 hover:scale-110">
-                          <Trash2 size={14} />
-                        </button>
-                        <button className="absolute top-2 left-2 p-1.5 bg-white/20 backdrop-blur-sm rounded-full opacity-0 group-hover/film:opacity-100 transition-all duration-300">
-                          <Heart size={14} className="text-red-400" />
-                        </button>
-                        <div className="relative z-10 transform translate-y-2 group-hover/film:translate-y-0 transition-transform duration-300">
-                          <p className="font-bold text-sm mb-1">{film.title}</p>
-                          <p className="text-xs text-gray-300">{film.year}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <FavouriteFilms
+              favoriteFilms={favorites}
+              setShowAddFavoriteModal={setShowAddFavoriteModal}
+            />
+
+            {/* Add Favorite Modal (controlled from this Profile page) */}
+            <FavouriteMovieModal
+              isOpen={showAddFavoriteModal}
+              onClose={() => setShowAddFavoriteModal(false)}
+              existingFavorites={favorites}
+              onAddFavorite={(movie) => {
+                // after a successful add the modal should have posted to the server;
+                // re-fetch authoritative favorites from the server slice
+                dispatch(fetchFavorites());
+                setShowAddFavoriteModal(false);
+              }}
+            />
 
             {/* Recent Activity */}
             <div className="bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-xl rounded-2xl p-6 border border-gray-700/50 shadow-xl">
