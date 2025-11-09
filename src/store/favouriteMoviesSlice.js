@@ -12,7 +12,6 @@ export const fetchFavorites = createAsyncThunk(
       const res = await axios.get("/user/favorites", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      console.log("Fetched favorites:", res.data);
 
       // backend returns { success: true, favorites }
       return res.data?.favorites ?? res.data;

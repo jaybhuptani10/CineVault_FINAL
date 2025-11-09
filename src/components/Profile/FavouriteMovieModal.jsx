@@ -122,13 +122,6 @@ const FavoriteMovieModal = ({
         type: movie.type || "favorite",
       };
 
-      console.log(
-        "Adding favorite - payload:",
-        payload,
-        "token present:",
-        !!token
-      );
-
       if (!token) {
         // no auth: fallback to local update
         setFavorites((prev) =>
@@ -143,8 +136,6 @@ const FavoriteMovieModal = ({
       const res = await axios.post("/user/favorites", payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
-
-      console.log("Add favorite response:", res?.data);
 
       const updated = res.data?.favorites ?? null;
       if (Array.isArray(updated)) {
