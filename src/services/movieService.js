@@ -1,0 +1,51 @@
+import axios from "axios";
+
+const API = "http://localhost:8000/movies";
+
+export const addToWatchlist = async (movieData) => {
+  const token = localStorage.getItem("token");
+  const res = await axios.post(`${API}/watchlist`, movieData, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data;
+};
+
+export const markAsWatched = async (movieData) => {
+  const token = localStorage.getItem("token");
+  const res = await axios.patch(
+    `${API}/watched/${movieData.movieId}`,
+    movieData,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+  return res.data;
+};
+
+export const rateMovie = async (movieId, rating) => {
+  const token = localStorage.getItem("token");
+  const res = await axios.patch(
+    `${API}/rate/${movieId}`,
+    { rating },
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+  return res.data;
+};
+
+export const removeMovie = async (movieId) => {
+  const token = localStorage.getItem("token");
+  const res = await axios.delete(`${API}/${movieId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data;
+};
+
+export const getUserMovies = async () => {
+  const token = localStorage.getItem("token");
+  const res = await axios.get(`${API}/mine`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data.movies;
+};

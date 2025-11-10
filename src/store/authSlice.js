@@ -3,36 +3,37 @@ import axios from "axios";
 
 const token = localStorage.getItem("token");
 
+// Initial State
 const initialState = {
-  user: null,
+  user: JSON.parse(localStorage.getItem("auth")) || null,
   token: token,
   isAuthenticated: !!token,
   loading: false,
   error: null,
 };
 
+// Fetch user profile (by token)
 export const fetchUserProfile = createAsyncThunk(
   "auth/fetchUserProfile",
   async (_, { getState, rejectWithValue }) => {
     try {
-      // Prefer token from state; fall back to localStorage key 'token'
       const token = getState()?.auth?.token || localStorage.getItem("token");
 
-      if (!token) {
-        return rejectWithValue("No authentication token found");
-      }
+      if (!token) return rejectWithValue("No authentication token found");
 
-      const response = await axios.get("/user/profile", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      // Extract userId from localStorage (you stored the full user in "auth")
+      const user = JSON.parse(localStorage.getItem("auth"));
+      const userId = user?.userId;
+
+      if (!userId) return rejectWithValue("User ID not found");
+
+      const response = await axios.get(`/user/${userId}`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
 
-      // Some APIs return data under `data.data` while others return under `data`.
-      // Return the inner payload when available, otherwise return the response.data
-      return response.data?.data ?? response.data;
+      return response.data;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || err.message);
+      return rejectWithValue(err.response?.data?.error || err.message);
     }
   }
 );
@@ -51,6 +52,10 @@ const authSlice = createSlice({
       state.isAuthenticated = true;
       state.loading = false;
       state.error = null;
+
+      // persist
+      localStorage.setItem("token", state.token);
+      localStorage.setItem("auth", JSON.stringify(state.user));
     },
     registerSuccess(state, action) {
       const payload = action.payload || {};
@@ -59,6 +64,10 @@ const authSlice = createSlice({
       state.isAuthenticated = true;
       state.loading = false;
       state.error = null;
+
+      // persist
+      localStorage.setItem("token", state.token);
+      localStorage.setItem("auth", JSON.stringify(state.user));
     },
     setError(state, action) {
       state.error = action.payload;
@@ -71,6 +80,7 @@ const authSlice = createSlice({
       state.loading = false;
       state.error = null;
       localStorage.removeItem("token");
+      localStorage.removeItem("auth");
     },
   },
   extraReducers: (builder) => {
@@ -94,4 +104,5 @@ const authSlice = createSlice({
 
 export const { setLoading, loginSuccess, registerSuccess, setError, logout } =
   authSlice.actions;
+
 export default authSlice.reducer;

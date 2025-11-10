@@ -48,9 +48,7 @@ const Home = () => {
           {/* Cinema Lovers Badge */}
           <div className="bg-[rgba(40,40,60,0.8)] backdrop-blur-md text-white rounded-full px-4 py-2 sm:px-6 sm:py-3 text-sm sm:text-base mb-6 sm:mb-8 font-medium tracking-wide shadow-2xl pointer-events-auto flex items-center z-20 border border-white/20">
             <span className="mr-2 text-lg">⧉</span>{" "}
-            {auth.user
-              ? `Welcome, ${auth.user.user.fullName}`
-              : "Cinema Lovers"}
+            {auth.user ? `Welcome, ${auth.user.username}` : "Cinema Lovers"}
           </div>
 
           {/* Main Title */}

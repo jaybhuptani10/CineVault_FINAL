@@ -29,20 +29,16 @@ const Profile = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAddFavoriteModal, setShowAddFavoriteModal] = useState(false);
   const dispatch = useDispatch();
-  const auth = useSelector((state) => state.auth);
+  const { user, loading, error } = useSelector((state) => state.auth);
   const favorites = useSelector((state) => state.favorites.favorites);
-  const favoritesLoading = useSelector((state) => state.favorites.loading);
-  const favoritesError = useSelector((state) => state.favorites.error);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    // If a token exists and we don't already have a user in store, fetch profile
-    if (token && !auth?.user) {
+    if (token && !user) {
       dispatch(fetchUserProfile());
       dispatch(fetchFavorites());
     }
-    // only run on mount or when auth.user changes
-  }, [dispatch, auth?.user]);
+  }, [dispatch, user]);
 
   const stats = [
     {
@@ -98,6 +94,28 @@ const Profile = () => {
     { type: "liked", title: "The Godfather", time: "2 days ago" },
   ];
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-black text-white">
+        <div className="text-lg animate-pulse">Loading your profile...</div>
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-black text-white">
+        <div className="text-red-400">{error}</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-black text-gray-400">
+        No user found. Please log in again.
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white relative overflow-hidden">
       <style>{`
@@ -205,7 +223,7 @@ const Profile = () => {
                   <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white/30 shadow-2xl backdrop-blur-sm bg-gradient-to-br from-purple-600 via-pink-600 to-blue-600 flex items-center justify-center text-5xl font-bold animate-float">
                     <img
                       className="w-full h-full object-cover"
-                      src={auth.user?.user.profilePic}
+                      src={user?.profilePic}
                       alt=""
                     />
                   </div>
@@ -218,7 +236,7 @@ const Profile = () => {
               {/* Enhanced Profile Info */}
               <div className="flex-1 text-center md:text-left">
                 <h1 className="text-5xl font-bold mb-3 bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent animate-gradient-x">
-                  {auth.user?.user.fullName}
+                  {user?.fullName}
                 </h1>
                 <p className="text-gray-400 mb-5 text-lg">
                   Movie Enthusiast • Cinephile • Film Critic

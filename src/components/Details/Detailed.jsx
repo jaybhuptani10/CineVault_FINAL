@@ -27,6 +27,14 @@ import {
   useGetMovieWatchProvidersQuery,
 } from "../../store/MovieDetailSlice";
 import Slider from "../component/Slider";
+import {
+  addToWatchlist,
+  markAsWatched,
+  rateMovie,
+  removeMovie,
+  getUserMovies,
+} from "../../services/movieService";
+import { toast } from "react-toastify";
 
 const MovieDetails = () => {
   const { id } = useParams(); // Get movie ID from URL
@@ -50,6 +58,12 @@ const MovieDetails = () => {
   const [activeTab, setActiveTab] = useState("overview");
   const [visibleReviews, setVisibleReviews] = useState(3);
   const [rating, setRating] = useState(null);
+  const [movieStatus, setMovieStatus] = useState({
+    inWatchlist: false,
+    watched: false,
+    rated: null,
+    favourite: false,
+  });
 
   // Sample movie data
 
@@ -161,11 +175,12 @@ const MovieDetails = () => {
         setShowReviewModal={setShowReviewModal}
         ratingOptions={ratingOptions}
         userRating={userRating}
+        setUserRating={setUserRating}
       />
 
       {/* Content Tabs */}
       <div className="bg-gradient-to-b from-black to-gray-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-0">
           {/* Tab Navigation */}
           <div className="flex gap-1 mb-8 bg-white/5 backdrop-blur-sm rounded-xl p-2 overflow-x-auto">
             {tabs.map((tab) => {

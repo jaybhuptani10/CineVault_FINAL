@@ -13,6 +13,19 @@ import { fetchUserProfile } from "./store/authSlice";
 // Axios global settings
 axios.defaults.baseURL = "http://localhost:8000/"; // <-- Set your API base URL here
 axios.defaults.headers.common["Content-Type"] = "application/json";
+axios.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      // Prevent double prefixing
+      config.headers.Authorization = token.startsWith("Bearer ")
+        ? token
+        : `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 const App = () => {
   const dispatch = useDispatch();
