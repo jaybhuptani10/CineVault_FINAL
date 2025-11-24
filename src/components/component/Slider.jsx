@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const Slider = ({ movies = [], loading = false }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -60,12 +61,13 @@ const Slider = ({ movies = [], loading = false }) => {
             }}
           >
             {movies.map((movie) => (
-              <div
+              <Link
                 key={movie.id}
+                to={`/movie/${movie.id}`}
                 className="flex-none hover:scale-105 transition-transform duration-200 cursor-pointer"
                 style={{ width: `calc(${100 / itemsPerView}% - 4px)` }}
               >
-                <div className="aspect-[2/3] bg-gray-800 overflow-hidden">
+                <div className="aspect-[2/3] bg-gray-800 overflow-hidden rounded-lg">
                   {movie.poster_path ? (
                     <img
                       src={`https://image.tmdb.org/t/p/w342${movie.poster_path}`}
@@ -84,7 +86,7 @@ const Slider = ({ movies = [], loading = false }) => {
                     </div>
                   )}
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

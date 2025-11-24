@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Film,
   TrendingUp,
@@ -21,54 +21,78 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchUserProfile } from "../../store/authSlice";
 import FavouriteFilms from "./FavouriteFilms";
 import FavouriteMovieModal from "./FavouriteMovieModal";
-import { fetchFavorites } from "../../store/favouriteMoviesSlice";
+
+import Header from "./Header";
+import {
+  fetchUserStats,
+  fetchUserMovies,
+  fetchFavoriteMovies,
+} from "../../store/userSlice";
+import Watched from "./Watched";
+import { fetchUserActivity } from "../../store/userActivitySlice";
+import RecentActivity from "./RecentActivity";
+import RecentReviews from "./RecentReviews";
+import Watchlist from "./Watchlist";
 
 const Profile = () => {
-  const [activeTab, setActiveTab] = useState("profile");
+  const [activeTab, setActiveTab] = useState("activity");
   const [activeFilmTab, setActiveFilmTab] = useState("all");
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAddFavoriteModal, setShowAddFavoriteModal] = useState(false);
   const dispatch = useDispatch();
-  const { user, loading, error } = useSelector((state) => state.auth);
+  const { user, error } = useSelector((state) => state.auth);
   const favorites = useSelector((state) => state.favorites.favorites);
-
+  const { profile, stats, userMovies, favourites, loading } = useSelector(
+    (state) => state.user
+  );
+  const {
+    items,
+    loading: activityLoading,
+    error: activityError,
+  } = useSelector((state) => state.userActivity);
+  console.log("User's recent activity:", items);
+  // console.log("User's favourites from user slice:", userMovies);
+  // console.log("User's movies:", movies);
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (token && !user) {
       dispatch(fetchUserProfile());
-      dispatch(fetchFavorites());
+    } else {
+      dispatch(fetchUserStats());
+      dispatch(fetchUserMovies());
+      dispatch(fetchFavoriteMovies());
+      dispatch(fetchUserActivity());
     }
   }, [dispatch, user]);
 
-  const stats = [
+  const status = [
     {
       label: "Total Films",
-      value: "719",
+      value: stats?.totalWatched || "0",
       icon: Film,
       color: "from-purple-500 to-pink-500",
     },
     {
       label: "This Year",
-      value: "24",
+      value: stats?.watchedThisYear || "0",
       icon: Calendar,
       color: "from-blue-500 to-cyan-500",
     },
     {
       label: "Following",
-      value: "2",
+      value: stats?.following || "0",
       icon: Users,
       color: "from-green-500 to-emerald-500",
     },
     {
       label: "Followers",
-      value: "2",
+      value: stats?.followers || "0",
       icon: TrendingUp,
       color: "from-orange-500 to-red-500",
     },
   ];
 
   const tabs = [
-    { id: "profile", label: "Profile" },
     { id: "activity", label: "Activity" },
     { id: "films", label: "Films" },
     { id: "reviews", label: "Reviews" },
@@ -76,23 +100,50 @@ const Profile = () => {
     { id: "network", label: "Network" },
   ];
 
-  const filmTabs = [
-    { id: "all", label: "All Films", count: 719 },
-    { id: "perfection", label: "Perfection", count: 45, icon: Star },
-    { id: "goforit", label: "Go For It", count: 234, icon: ThumbsUp },
-    { id: "timepass", label: "Time Pass", count: 340, icon: Clock },
-    { id: "skip", label: "Skip", count: 100, icon: Eye },
-  ];
+  // ✅ Dynamically compute film counts from actual userMovies data
+  const filmTabs = useMemo(() => {
+    if (!Array.isArray(userMovies) || userMovies.length === 0) {
+      return [
+        { id: "all", label: "All Films", count: 0 },
+        { id: "perfection", label: "Perfection", count: 0, icon: Star },
+        { id: "go-for-it", label: "Go For It", count: 0, icon: ThumbsUp },
+        { id: "timepass", label: "Time Pass", count: 0, icon: Clock },
+        { id: "skip", label: "Skip", count: 0, icon: Eye },
+      ];
+    }
+
+    const perfectionCount = userMovies.filter(
+      (m) => m.rating === "perfection"
+    ).length;
+    const goForItCount = userMovies.filter(
+      (m) => m.rating === "go-for-it"
+    ).length;
+    const timePassCount = userMovies.filter(
+      (m) => m.rating === "time-pass"
+    ).length;
+    const skipCount = userMovies.filter((m) => m.rating === "skip").length;
+
+    return [
+      { id: "all", label: "All Films", count: userMovies.length },
+      {
+        id: "perfection",
+        label: "Perfection",
+        count: perfectionCount,
+        icon: Star,
+      },
+      {
+        id: "go-for-it",
+        label: "Go For It",
+        count: goForItCount,
+        icon: ThumbsUp,
+      },
+      { id: "timepass", label: "Time Pass", count: timePassCount, icon: Clock },
+      { id: "skip", label: "Skip", count: skipCount, icon: Eye },
+    ];
+  }, [userMovies]);
 
   // favorites are stored in the Redux slice; derive from selector above
   // (no local state needed)
-
-  const recentActivity = [
-    { type: "watched", title: "Oppenheimer", rating: 4.5, time: "2 hours ago" },
-    { type: "reviewed", title: "Barbie", rating: 4, time: "5 hours ago" },
-    { type: "added", title: "Dune: Part Two", time: "1 day ago" },
-    { type: "liked", title: "The Godfather", time: "2 days ago" },
-  ];
 
   if (loading) {
     return (
@@ -207,85 +258,11 @@ const Profile = () => {
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 py-8">
         {/* Enhanced Profile Header */}
-        <div className="relative mb-12 group">
-          <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 rounded-3xl blur opacity-25 group-hover:opacity-40 transition-all duration-500 animate-gradient-x"></div>
-
-          <div className="relative bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-xl rounded-3xl p-8 border border-gray-700/50 shadow-2xl overflow-hidden">
-            <div className="absolute inset-0 opacity-5">
-              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-blue-500 animate-gradient-shift"></div>
-            </div>
-
-            <div className="relative flex flex-col md:flex-row items-center gap-8">
-              {/* Enhanced Profile Picture */}
-              <div className="relative">
-                <div className="absolute -inset-4 bg-gradient-to-r from-purple-500 via-pink-500 to-blue-500 rounded-full blur-xl opacity-75 transition-all duration-500 animate-spin-slow"></div>
-                <div className="relative">
-                  <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white/30 shadow-2xl backdrop-blur-sm bg-gradient-to-br from-purple-600 via-pink-600 to-blue-600 flex items-center justify-center text-5xl font-bold animate-float">
-                    <img
-                      className="w-full h-full object-cover"
-                      src={user?.profilePic}
-                      alt=""
-                    />
-                  </div>
-                  <button className="absolute bottom-0 right-0 p-2.5 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full shadow-lg hover:scale-110 transition-all duration-300 animate-bounce-slow border-2 border-white/20">
-                    <Edit3 size={18} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Enhanced Profile Info */}
-              <div className="flex-1 text-center md:text-left">
-                <h1 className="text-5xl font-bold mb-3 bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent animate-gradient-x">
-                  {user?.fullName}
-                </h1>
-                <p className="text-gray-400 mb-5 text-lg">
-                  Movie Enthusiast • Cinephile • Film Critic
-                </p>
-                <div className="flex flex-wrap gap-3 justify-center md:justify-start">
-                  <button
-                    onClick={() => setShowEditModal(true)}
-                    className="px-6 py-2.5 bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 rounded-full hover:from-purple-500 hover:via-pink-500 hover:to-purple-500 transition-all duration-300 shadow-lg hover:shadow-pink-500/50 hover:scale-105 font-medium animate-gradient-x"
-                  >
-                    Edit Profile
-                  </button>
-                  <button className="px-6 py-2.5 bg-gray-700/50 hover:bg-gray-600/50 rounded-full transition-all duration-300 border border-gray-600 hover:border-gray-500 font-medium">
-                    Share Profile
-                  </button>
-                </div>
-              </div>
-
-              {/* Enhanced Stats with Animations */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full md:w-auto">
-                {stats.map((stat, idx) => (
-                  <div
-                    key={idx}
-                    className="relative group/stat animate-slideInUp"
-                    style={{ animationDelay: `${idx * 0.1}s` }}
-                  >
-                    <div
-                      className={`absolute -inset-1 bg-gradient-to-r ${stat.color} opacity-0 group-hover/stat:opacity-30 rounded-2xl blur-lg transition-all duration-500`}
-                    ></div>
-                    <div className="relative bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-sm rounded-2xl p-5 border border-gray-700/50 hover:border-gray-600 transition-all duration-300 hover:scale-105 hover:-translate-y-1 shadow-lg">
-                      <div className="flex items-center gap-2 mb-2">
-                        <div
-                          className={`p-2 bg-gradient-to-r ${stat.color} rounded-lg`}
-                        >
-                          <stat.icon size={20} className="text-white" />
-                        </div>
-                      </div>
-                      <div className="text-3xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
-                        {stat.value}
-                      </div>
-                      <div className="text-xs text-gray-400 font-medium mt-1">
-                        {stat.label}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <Header
+          user={user}
+          setShowEditModal={setShowEditModal}
+          stats={status}
+        />
 
         {/* Navigation Tabs */}
         <div className="mb-8 overflow-x-auto">
@@ -308,174 +285,72 @@ const Profile = () => {
 
         {/* Films Sub-tabs */}
         {activeTab === "films" && (
-          <div className="mb-8 overflow-x-auto">
-            <div className="flex gap-2 min-w-max">
-              {filmTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveFilmTab(tab.id)}
-                  className={`px-5 py-2.5 rounded-xl font-medium transition-all duration-300 flex items-center gap-2 ${
-                    activeFilmTab === tab.id
-                      ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg scale-105"
-                      : "bg-gray-800/50 text-gray-400 hover:text-white hover:bg-gray-700/50 hover:scale-105"
-                  }`}
-                >
-                  {tab.icon && <tab.icon size={16} />}
-                  {tab.label}
-                  <span className="text-xs opacity-70">({tab.count})</span>
-                </button>
-              ))}
+          <Watched
+            filmTabs={filmTabs}
+            activeFilmTab={activeFilmTab}
+            setActiveFilmTab={setActiveFilmTab}
+            movies={userMovies}
+          />
+        )}
+        {activeTab === "activity" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Main Content */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Enhanced Favorite Films */}
+              <FavouriteFilms
+                favoriteFilms={favorites}
+                setShowAddFavoriteModal={setShowAddFavoriteModal}
+              />
+
+              {/* Add Favorite Modal (controlled from this Profile page) */}
+              <FavouriteMovieModal
+                isOpen={showAddFavoriteModal}
+                onClose={() => setShowAddFavoriteModal(false)}
+                existingFavorites={favorites}
+                onAddFavorite={(movie) => {
+                  // after a successful add the modal should have posted to the server;
+                  // re-fetch authoritative favorites from the server slice
+                  dispatch(fetchFavorites());
+                  setShowAddFavoriteModal(false);
+                }}
+              />
+
+              {/* Recent Activity */}
+              <RecentActivity recentActivity={items} />
+
+              {/* Analytics Graph Placeholder */}
+              <div className="bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-xl rounded-2xl p-6 border border-gray-700/50 shadow-xl">
+                <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
+                  <div className="p-2 bg-gradient-to-r from-green-500 to-emerald-500 rounded-lg">
+                    <BarChart3 className="text-white" />
+                  </div>
+                  Movie Analytics
+                </h2>
+                <div className="h-64 flex items-center justify-center bg-gradient-to-br from-gray-800/30 to-gray-900/30 rounded-xl border border-dashed border-gray-700">
+                  <div className="text-center">
+                    <BarChart3
+                      size={48}
+                      className="mx-auto mb-3 text-gray-600 animate-bounce-slow"
+                    />
+                    <p className="text-gray-500">
+                      Analytics chart will appear here
+                    </p>
+                    <p className="text-xs text-gray-600 mt-2">Coming soon...</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Sidebar */}
+            <div className="space-y-6">
+              {/* Recent Reviews */}
+              <RecentReviews reviews={items} />
+
+              {/* Watchlist Preview */}
+              <Watchlist watchlist={items} />
             </div>
           </div>
         )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Enhanced Favorite Films */}
-            <FavouriteFilms
-              favoriteFilms={favorites}
-              setShowAddFavoriteModal={setShowAddFavoriteModal}
-            />
-
-            {/* Add Favorite Modal (controlled from this Profile page) */}
-            <FavouriteMovieModal
-              isOpen={showAddFavoriteModal}
-              onClose={() => setShowAddFavoriteModal(false)}
-              existingFavorites={favorites}
-              onAddFavorite={(movie) => {
-                // after a successful add the modal should have posted to the server;
-                // re-fetch authoritative favorites from the server slice
-                dispatch(fetchFavorites());
-                setShowAddFavoriteModal(false);
-              }}
-            />
-
-            {/* Recent Activity */}
-            <div className="bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-xl rounded-2xl p-6 border border-gray-700/50 shadow-xl">
-              <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
-                <div className="p-2 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-lg">
-                  <TrendingUp className="text-white" />
-                </div>
-                Recent Activity
-              </h2>
-              <div className="space-y-3">
-                {recentActivity.map((activity, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center gap-4 p-4 bg-gradient-to-r from-gray-800/50 to-gray-800/30 rounded-xl hover:from-gray-700/50 hover:to-gray-700/30 transition-all duration-300 border border-gray-700/30 hover:border-gray-600/50 hover:scale-[1.02] animate-slideInUp"
-                    style={{ animationDelay: `${idx * 0.1}s` }}
-                  >
-                    <div
-                      className="w-12 h-12 bg-gradient-to-br from-purple-600 to-pink-600 rounded-lg flex items-center justify-center shadow-lg animate-float"
-                      style={{ animationDelay: `${idx * 0.2}s` }}
-                    >
-                      <Film size={20} />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-medium">{activity.title}</p>
-                      <p className="text-sm text-gray-400 capitalize">
-                        {activity.type}
-                      </p>
-                    </div>
-                    {activity.rating && (
-                      <div className="flex items-center gap-1 text-yellow-400">
-                        <Star size={16} fill="currentColor" />
-                        <span className="font-bold">{activity.rating}</span>
-                      </div>
-                    )}
-                    <p className="text-xs text-gray-500">{activity.time}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Analytics Graph Placeholder */}
-            <div className="bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-xl rounded-2xl p-6 border border-gray-700/50 shadow-xl">
-              <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
-                <div className="p-2 bg-gradient-to-r from-green-500 to-emerald-500 rounded-lg">
-                  <BarChart3 className="text-white" />
-                </div>
-                Movie Analytics
-              </h2>
-              <div className="h-64 flex items-center justify-center bg-gradient-to-br from-gray-800/30 to-gray-900/30 rounded-xl border border-dashed border-gray-700">
-                <div className="text-center">
-                  <BarChart3
-                    size={48}
-                    className="mx-auto mb-3 text-gray-600 animate-bounce-slow"
-                  />
-                  <p className="text-gray-500">
-                    Analytics chart will appear here
-                  </p>
-                  <p className="text-xs text-gray-600 mt-2">Coming soon...</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Recent Reviews */}
-            <div className="bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-xl rounded-2xl p-6 border border-gray-700/50 shadow-xl">
-              <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-                <div className="p-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg">
-                  <Star className="text-white" />
-                </div>
-                Recent Reviews
-              </h3>
-              <div className="space-y-3">
-                {["The Shawshank Redemption", "Pulp Fiction", "The Matrix"].map(
-                  (movie, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 bg-gradient-to-r from-gray-800/50 to-gray-800/30 rounded-lg hover:from-gray-700/50 hover:to-gray-700/30 transition-all duration-300 cursor-pointer hover:scale-[1.02] animate-slideInRight"
-                      style={{ animationDelay: `${idx * 0.1}s` }}
-                    >
-                      <p className="font-medium text-sm mb-1">{movie}</p>
-                      <div className="flex items-center gap-2">
-                        <div className="flex">
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <Star
-                              key={star}
-                              size={12}
-                              className="text-yellow-400"
-                              fill="currentColor"
-                            />
-                          ))}
-                        </div>
-                        <span className="text-xs text-gray-500">
-                          {idx + 1}d ago
-                        </span>
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
-            </div>
-
-            {/* Watchlist Preview */}
-            <div className="bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-xl rounded-2xl p-6 border border-gray-700/50 shadow-xl">
-              <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-                <div className="p-2 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-lg">
-                  <Eye className="text-white" />
-                </div>
-                Watchlist
-              </h3>
-              <div className="grid grid-cols-2 gap-3">
-                {[1, 2, 3, 4].map((item) => (
-                  <div
-                    key={item}
-                    className="aspect-[2/3] bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg hover:scale-105 transition-transform duration-300 cursor-pointer shadow-lg hover:shadow-blue-500/30 animate-slideInUp"
-                    style={{ animationDelay: `${item * 0.1}s` }}
-                  ></div>
-                ))}
-              </div>
-              <button className="w-full mt-4 py-2 bg-gradient-to-r from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 rounded-lg text-sm transition-all duration-300 border border-gray-600 hover:border-gray-500">
-                View All
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Edit Profile Modal */}

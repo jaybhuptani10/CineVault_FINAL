@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import Slider from "../component/Slider";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchMovies } from "../../store/moviesSlice";
+import e from "cors";
 
 const MovieListing = ({ endpoint }) => {
   const dispatch = useDispatch();
@@ -15,8 +16,9 @@ const MovieListing = ({ endpoint }) => {
   const error = useSelector((state) => state.movies.errorByEndpoint[endpoint]);
 
   useEffect(() => {
+    if (!endpoint || movies.length > 0) return;
     dispatch(fetchMovies(endpoint));
-  }, [dispatch]);
+  }, [dispatch, endpoint]);
 
   return (
     <div>

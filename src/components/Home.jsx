@@ -15,7 +15,6 @@ const Home = () => {
   const [scrollY, setScrollY] = useState(0);
   const dispatch = useDispatch();
   const auth = useSelector((state) => state.auth);
-  console.log("Auth State in Home:", auth);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -35,9 +34,7 @@ const Home = () => {
   return (
     <div className="w-full">
       {/* Main Hero Section */}
-      <div className="w-full h-screen relative overflow-hidden">
-        <Navbar />
-
+      <div className="w-full h-screen relative overflow-hidden z-20">
         {/* Background Gallery */}
         <div className="absolute w-full h-full z-0 pointer-events-auto">
           <DomeGallery />

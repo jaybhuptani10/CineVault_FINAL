@@ -1,22 +1,27 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
-
+const TMDB_V3_KEY = import.meta.env.VITE_TMDB_API_KEY;
 // Async thunk remains the same
 export const fetchMovies = createAsyncThunk(
   "movies/fetchMovies",
   async (endpoint, { rejectWithValue }) => {
     try {
-      const token = import.meta.env.VITE_TMDB_BEARER_TOKEN;
-      const url = `https://api.themoviedb.org/3/movie/${endpoint}?language=en-US&page=1`;
-      const options = {
-        method: "GET",
-        url,
-        headers: {
-          accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      };
-      const response = await axios.request(options);
+      console.log("Using TMDB v3 API Key:", TMDB_V3_KEY);
+      if (!TMDB_V3_KEY) {
+        return rejectWithValue("TMDB v3 API key missing");
+      }
+
+      const response = await axios.get(
+        `https://api.themoviedb.org/3/movie/${endpoint}`,
+        {
+          params: {
+            api_key: TMDB_V3_KEY, // 🔥 v3 key here
+            language: "en-US",
+            page: 1,
+          },
+        }
+      );
+      console.log("Fetched movies from endpoint:", endpoint, response.data);
       return response.data.results;
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
@@ -27,9 +32,9 @@ export const fetchMovies = createAsyncThunk(
 const moviesSlice = createSlice({
   name: "movies",
   initialState: {
-    moviesByEndpoint: {}, // Store movies keyed by endpoint
-    loadingByEndpoint: {}, // Store loading states keyed by endpoint
-    errorByEndpoint: {}, // Store errors keyed by endpoint
+    moviesByEndpoint: {},
+    loadingByEndpoint: {},
+    errorByEndpoint: {},
   },
   reducers: {},
   extraReducers: (builder) => {

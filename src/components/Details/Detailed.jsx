@@ -27,14 +27,8 @@ import {
   useGetMovieWatchProvidersQuery,
 } from "../../store/MovieDetailSlice";
 import Slider from "../component/Slider";
-import {
-  addToWatchlist,
-  markAsWatched,
-  rateMovie,
-  removeMovie,
-  getUserMovies,
-} from "../../services/movieService";
-import { toast } from "react-toastify";
+import { submitReview } from "../../services/movieService";
+import MovieDetailsSkeleton from "./MovieDetailsSkeleton";
 
 const MovieDetails = () => {
   const { id } = useParams(); // Get movie ID from URL
@@ -113,11 +107,13 @@ const MovieDetails = () => {
     }
   };
 
-  const handleReviewSubmit = () => {
-    if (userReview.trim()) {
-      console.log("Review submitted:", userReview);
-      setShowReviewModal(false);
-      setUserReview("");
+  const handleReviewSubmit = async () => {
+    if (!userReview.trim()) return;
+    try {
+      await submitReview(movieData.id, userReview, userRating); // movie rating optional
+    } catch (error) {
+      console.error(error);
+      alert("Error submitting review");
     }
   };
 
@@ -152,18 +148,18 @@ const MovieDetails = () => {
     isLoadingReviews ||
     isLoadingProviders
   ) {
-    return <div>Loading...</div>;
+    return <MovieDetailsSkeleton />;
   }
   const { cast = [], crew = [] } = credits || {};
   const movieKeywords = keywords?.keywords || [];
   const recommendedMovies = recommendations?.results || [];
-  console.log(recommendedMovies);
+
   const movieReviews = reviews?.results || [];
   const WatchProvidersIn = watchProviders?.results?.IN || {};
   // console.log(WatchProvidersIn);
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen z-50  bg-black text-white">
       {/* Hero Section */}
       <Hero
         movieData={movieData}

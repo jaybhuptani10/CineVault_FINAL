@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { Search, X, Plus, Star, Film, User } from "lucide-react";
 import axios from "axios";
+import { searchTMDB } from "../../services/TmdbService";
 import { fetchUserProfile } from "../../store/authSlice";
+import { fetchFavorites } from "../../store/favouriteMoviesSlice";
 import { useDispatch, useSelector } from "react-redux";
-
+import { ToastContainer, toast } from "react-toastify";
 // Controlled modal component. Use `isOpen` and `onClose` from parent.
 const FavoriteMovieModal = ({
   isOpen,
@@ -29,37 +31,30 @@ const FavoriteMovieModal = ({
   const [addingId, setAddingId] = useState(null);
   useEffect(() => {
     // Debounced TMDB search when modal is open and query changes
-    const token = import.meta.env.VITE_TMDB_BEARER_TOKEN;
     const controller = new AbortController();
 
     const searchMovies = async (query) => {
-      if (!query || !token) {
+      if (!query) {
         setRemoteResults([]);
         return;
       }
 
       setIsSearching(true);
       try {
-        const url = `https://api.themoviedb.org/3/search/movie?include_adult=false&language=en-US&page=1&query=${encodeURIComponent(
-          query
-        )}`;
-        const res = await axios.get(url, {
-          headers: {
-            accept: "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          signal: controller.signal,
-        });
+        const rawResults = await searchTMDB(query);
 
-        const results = (res.data?.results || []).map((r) => ({
-          id: r.id,
-          title: r.title || r.name,
-          year: (r.release_date || "").split("-")[0] || "N/A",
-          poster: r.poster_path
-            ? `https://image.tmdb.org/t/p/w500${r.poster_path}`
-            : null,
-          rating: r.vote_average ? r.vote_average.toFixed(1) : undefined,
-        }));
+        // Filter to movies only and transform
+        const results = rawResults
+          .filter((r) => r.media_type === "movie")
+          .map((r) => ({
+            id: r.id,
+            title: r.title || r.name,
+            year: (r.release_date || "").split("-")[0] || "N/A",
+            poster: r.poster_path
+              ? `https://image.tmdb.org/t/p/w500${r.poster_path}`
+              : null,
+            rating: r.vote_average ? r.vote_average.toFixed(1) : undefined,
+          }));
 
         setRemoteResults(results);
         console.log("TMDB search results:", results);
@@ -99,69 +94,51 @@ const FavoriteMovieModal = ({
   const handleSearch = (e) => {
     const query = e.target.value;
     setSearchQuery(query);
-
-    if (query.length > 0) {
-      setIsSearching(true);
-      // Simulate API call
-      setTimeout(() => setIsSearching(false), 400);
-    }
+    // isSearching is managed by the debounce effect, not here
   };
 
   const addToFavorites = async (movie) => {
-    // avoid duplicates (compare using string form to be robust)
+    // avoid duplicates
     if (favorites.find((fav) => String(fav.id) === String(movie.id))) return;
 
     setAddingId(movie.id);
     try {
       const token = localStorage.getItem("token");
-      const payload = {
-        movieId: movie.id,
-        movieTitle: movie.title,
-        movieYear: movie.year,
-        posterUrl: movie.poster,
-        type: movie.type || "favorite",
-      };
 
       if (!token) {
-        // no auth: fallback to local update
+        // Fallback when not logged in
         setFavorites((prev) =>
           prev.find((f) => String(f.id) === String(movie.id))
             ? prev
-            : [...prev, { ...movie, id: movie.id }]
+            : [...prev, movie]
         );
         if (typeof onAddFavorite === "function") onAddFavorite(movie);
         return;
       }
 
-      const res = await axios.post("/user/favorites", payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const updated = res.data?.favorites ?? null;
-      if (Array.isArray(updated)) {
-        // Normalize server items to contain `id`, `title`, `year`, `poster`
-        const normalized = updated.map((f) => ({
-          id: f.movieId ?? f.id ?? String(f.movieId),
-          title: f.movieTitle ?? f.title,
-          year: f.movieYear ?? f.year,
-          poster: f.posterUrl ?? f.moviePoster ?? f.poster,
-        }));
-        setFavorites(normalized);
-      } else {
-        setFavorites((prev) =>
-          prev.find((f) => String(f.id) === String(movie.id))
-            ? prev
-            : [...prev, { ...movie, id: movie.id }]
-        );
-      }
-
-      if (typeof onAddFavorite === "function") onAddFavorite(movie);
-    } catch (error) {
-      console.error(
-        "Error adding favorite movie:",
-        error,
-        error?.response?.data ?? null
+      const res = await axios.patch(
+        `/movies/favourite/${movie.id}`, // 👈 Correct backend route
+        { isFavourite: true }, // 👈 Required by backend
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
       );
+
+      console.log("Favourite updated:", res.data);
+      toast.success("Added to favourites ❤️");
+
+      // Optionally update UI
+      setFavorites((prev) =>
+        prev.find((f) => String(f.id) === String(movie.id))
+          ? prev
+          : [...prev, movie]
+      );
+    } catch (error) {
+      console.error("Error adding favorite movie:", error);
+      toast.error("Failed to update favourite ❌");
     } finally {
       setAddingId(null);
     }
@@ -217,7 +194,12 @@ const FavoriteMovieModal = ({
 
         {/* Search Results */}
         <div className="p-6 overflow-y-auto max-h-[50vh]">
-          {remoteResults.length === 0 ? (
+          {isSearching ? (
+            <div className="text-center py-12">
+              <div className="animate-spin w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full mx-auto mb-4" />
+              <p className="text-gray-400">Searching...</p>
+            </div>
+          ) : !searchQuery || searchQuery.length === 0 ? (
             <div className="text-center py-12">
               <div className="bg-slate-800/50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Search className="w-10 h-10 text-gray-500" />
@@ -225,11 +207,6 @@ const FavoriteMovieModal = ({
               <p className="text-gray-400 text-lg">
                 Start typing to search movies
               </p>
-            </div>
-          ) : isSearching ? (
-            <div className="text-center py-12">
-              <div className="animate-spin w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full mx-auto mb-4" />
-              <p className="text-gray-400">Searching...</p>
             </div>
           ) : remoteResults.length === 0 ? (
             <div className="text-center py-12">

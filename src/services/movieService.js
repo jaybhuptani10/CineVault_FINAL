@@ -49,3 +49,12 @@ export const getUserMovies = async () => {
   });
   return res.data.movies;
 };
+export const submitReview = async (movieId, reviewText, rating = null) => {
+  const token = localStorage.getItem("token");
+  const res = await axios.post(
+    `/movies/review/${movieId}`,
+    { reviewText, rating },
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  return res.data.movie;
+};

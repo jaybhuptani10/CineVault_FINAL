@@ -37,6 +37,8 @@ const App = () => {
   }, [dispatch]);
   return (
     <BrowserRouter>
+      {/* Navbar placed here so it renders on every route */}
+      <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/movie" element={<Movies />} />
