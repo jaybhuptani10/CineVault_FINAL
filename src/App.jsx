@@ -11,7 +11,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchUserProfile } from "./store/authSlice";
 
 // Axios global settings
-axios.defaults.baseURL = "http://localhost:8000/"; // <-- Set your API base URL here
+axios.defaults.baseURL = import.meta.env.VITE_BACKEND_URL; // <-- Set your API base URL here
 axios.defaults.headers.common["Content-Type"] = "application/json";
 axios.interceptors.request.use(
   (config) => {
