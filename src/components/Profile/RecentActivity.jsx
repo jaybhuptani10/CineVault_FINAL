@@ -146,7 +146,7 @@ const RecentActivity = ({ recentActivity = [] }) => {
                 {/* Content */}
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-white truncate mb-1">
-                    {activity.title}
+                    {activity.details?.title || activity.title}
                   </p>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="text-gray-400">{style.text}</span>
@@ -164,7 +164,7 @@ const RecentActivity = ({ recentActivity = [] }) => {
                         <span className="text-gray-600">•</span>
                         <div className="flex items-center gap-1 text-yellow-400">
                           <span className="text-xs font-semibold">
-                            {activity.rating}
+                            {activity.details?.rating || activity.rating}
                           </span>
                         </div>
                       </>
