@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Star,
   Play,
@@ -54,6 +54,10 @@ const MovieDetails = () => {
   const [activeTab, setActiveTab] = useState("overview");
   const [visibleReviews, setVisibleReviews] = useState(3);
   const [rating, setRating] = useState(null);
+  const [interestCount, setInterestCount] = useState(0);
+  const [isInterested, setIsInterested] = useState(false);
+  const [interestLoading, setInterestLoading] = useState(true);
+
   const [movieStatus, setMovieStatus] = useState({
     inWatchlist: false,
     watched: false,

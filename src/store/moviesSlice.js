@@ -21,7 +21,7 @@ export const fetchMovies = createAsyncThunk(
           },
         }
       );
-      console.log("Fetched movies from endpoint:", endpoint, response.data);
+
       return response.data.results;
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);

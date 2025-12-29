@@ -11,7 +11,7 @@ import MovieListing from "./Home Page comp/MovieListing";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchUserProfile } from "../store/authSlice";
 
-const Home = () => {
+const LandingPage = () => {
   const [scrollY, setScrollY] = useState(0);
   const dispatch = useDispatch();
   const auth = useSelector((state) => state.auth);
@@ -245,4 +245,4 @@ const Home = () => {
   );
 };
 
-export default Home;
+export default LandingPage;

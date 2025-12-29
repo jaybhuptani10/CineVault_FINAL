@@ -8,6 +8,7 @@ import {
   getUserMovies,
 } from "../../services/movieService";
 import { toast } from "react-toastify";
+import Interests from "./Interests";
 
 const Hero = ({
   movieData,
@@ -159,6 +160,7 @@ const Hero = ({
       </div>
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-12">
+        {/* <Interests id={movieData.id} /> */}
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-10 items-start">
           {/* Movie Poster */}
           <div className="flex-shrink-0 mx-auto lg:mx-0">

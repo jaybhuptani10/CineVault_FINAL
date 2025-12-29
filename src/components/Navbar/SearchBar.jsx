@@ -2,6 +2,11 @@ import React, { useState, useEffect, useRef } from "react";
 import { Search, X, Film, Tv, User, Folder } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { searchTMDB } from "../../services/TmdbService.js"; // ✅ use your service file
+import {
+  logSearch,
+  logSearchClick,
+  getRecentSearches,
+} from "../../services/searchHistoryService.js";
 
 const SearchModal = ({ isOpen, onClose, onNavigate }) => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -10,6 +15,7 @@ const SearchModal = ({ isOpen, onClose, onNavigate }) => {
   const [loading, setLoading] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState("all");
   const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [recentSearches, setRecentSearches] = useState([]);
   const inputRef = useRef(null);
 
   const filters = [
@@ -38,7 +44,14 @@ const SearchModal = ({ isOpen, onClose, onNavigate }) => {
       }
 
       setLoading(true);
-
+      if (!window.lastLoggedQuery) window.lastLoggedQuery = {};
+      if (
+        !window.lastLoggedQuery[debouncedQuery] ||
+        Date.now() - window.lastLoggedQuery[debouncedQuery] > 5000
+      ) {
+        logSearch(debouncedQuery);
+        window.lastLoggedQuery[debouncedQuery] = Date.now();
+      }
       // ✅ Use your reusable search function
       const data = await searchTMDB(debouncedQuery);
 
@@ -63,6 +76,10 @@ const SearchModal = ({ isOpen, onClose, onNavigate }) => {
       setSearchQuery("");
       setResults([]);
       setSelectedIndex(-1);
+      // Fetch recent searches
+      getRecentSearches()
+        .then((res) => setRecentSearches(res.data.searches || []))
+        .catch(() => setRecentSearches([]));
     }
   }, [isOpen]);
 
@@ -90,11 +107,17 @@ const SearchModal = ({ isOpen, onClose, onNavigate }) => {
 
   // 🚀 On item select
   const handleSelect = (item) => {
+    logSearchClick({
+      query: debouncedQuery,
+      item,
+    });
+
     if (item.media_type === "movie") onNavigate(`/movie/${item.id}`);
     else if (item.media_type === "tv") onNavigate(`/tv/${item.id}`);
     else if (item.media_type === "person") onNavigate(`/person/${item.id}`);
     else if (item.media_type === "collection")
       onNavigate(`/collection/${item.id}`);
+
     onClose();
   };
 
@@ -191,15 +214,33 @@ const SearchModal = ({ isOpen, onClose, onNavigate }) => {
               </div>
             </div>
           ) : !searchQuery ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Search className="text-gray-600 mb-3" size={48} />
-              <p className="text-gray-400 text-lg font-medium mb-1">
-                Start typing to search
-              </p>
-              <p className="text-gray-500 text-sm">
-                Find movies, TV shows, people, and collections
-              </p>
-            </div>
+            recentSearches.length > 0 ? (
+              <div className="space-y-2">
+                <h3 className="text-gray-300 text-sm font-medium mb-3">
+                  Recent Searches
+                </h3>
+                {recentSearches.slice(0, 5).map((search, index) => (
+                  <div
+                    key={index}
+                    onClick={() => setSearchQuery(search.query)}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer transition-all"
+                  >
+                    <Search className="text-gray-500" size={16} />
+                    <span className="text-gray-300">{search.query}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <Search className="text-gray-600 mb-3" size={48} />
+                <p className="text-gray-400 text-lg font-medium mb-1">
+                  Start typing to search
+                </p>
+                <p className="text-gray-500 text-sm">
+                  Find movies, TV shows, people, and collections
+                </p>
+              </div>
+            )
           ) : results.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mb-3">

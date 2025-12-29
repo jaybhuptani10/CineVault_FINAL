@@ -1,0 +1,457 @@
+import React, { useState, useEffect } from "react";
+import {
+  Film,
+  TrendingUp,
+  Flame,
+  Search,
+  Menu,
+  Play,
+  Star,
+  Clock,
+  Calendar,
+} from "lucide-react";
+import ContentSection from "../../component/ContentSection";
+import InterestCard from "../../component/InterestCard";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchMovies } from "../../../store/moviesSlice";
+import { fetchUserMovies } from "../../../store/userMovieSlice";
+
+export default function Home() {
+  const dispatch = useDispatch();
+  const { moviesByEndpoint, loadingByEndpoint, errorByEndpoint } = useSelector(
+    (state) => state.movies
+  );
+  const { movies: userMovies, loading: userMoviesLoading } = useSelector(
+    (state) => state.userMovies
+  );
+  const [timeFilter, setTimeFilter] = useState("This Month");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    dispatch(fetchMovies("popular"));
+    dispatch(fetchMovies("upcoming"));
+    dispatch(fetchMovies("top_rated"));
+    dispatch(fetchUserMovies());
+  }, [dispatch]);
+
+  // Get data from Redux - Talk Of The Town
+  const trendingMovies = (moviesByEndpoint["popular"] || [])
+    .slice(0, 10)
+    .map((movie) => ({
+      id: movie.id,
+      title: movie.title,
+      subtitle: movie.release_date
+        ? new Date(movie.release_date).getFullYear().toString()
+        : "Movie",
+      image: movie.poster_path
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : "https://via.placeholder.com/300x450?text=No+Image",
+      gradient: "from-red-900 to-red-600",
+      rating: movie.vote_average ? movie.vote_average.toFixed(1) : "N/A",
+      badge: movie.vote_average >= 8 ? "HOT" : null,
+    }));
+
+  // New Releases
+  const newReleases = (moviesByEndpoint["upcoming"] || [])
+    .slice(0, 6)
+    .map((movie) => ({
+      id: movie.id,
+      title: movie.title,
+      subtitle: movie.release_date
+        ? new Date(movie.release_date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "Coming Soon",
+      image: movie.poster_path
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : "https://via.placeholder.com/300x450?text=No+Image",
+      gradient: "from-cyan-900 to-blue-600",
+      rating: movie.vote_average ? movie.vote_average.toFixed(1) : "N/A",
+      badge: "UPCOMING",
+    }));
+
+  // Recently Watched - formatted for ContentSection
+  const recentlyWatchedFormatted = (Array.isArray(userMovies) ? userMovies : [])
+    .filter((movie) => movie.status === "watched")
+    .slice(0, 10)
+    .map((movie) => ({
+      id: movie.movieId,
+      title: movie.title || "Unknown",
+      subtitle: movie.releaseDate
+        ? new Date(movie.releaseDate).getFullYear().toString()
+        : "Watched",
+      image:
+        movie.poster ||
+        movie.image ||
+        "https://via.placeholder.com/300x450?text=No+Image",
+      gradient: "from-green-900 to-emerald-600",
+      rating: movie.rating || movie.voteAverage?.toFixed(1) || "N/A",
+      badge: "WATCHED",
+    }));
+
+  // Top Rated
+  const topRatedMovies = (moviesByEndpoint["top_rated"] || [])
+    .slice(0, 10)
+    .map((movie) => ({
+      id: movie.id,
+      title: movie.title,
+      subtitle: movie.release_date
+        ? new Date(movie.release_date).getFullYear().toString()
+        : "Movie",
+      image: movie.poster_path
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : "https://via.placeholder.com/300x450?text=No+Image",
+      gradient: "from-amber-900 to-orange-600",
+      rating: movie.vote_average ? movie.vote_average.toFixed(1) : "N/A",
+      badge: movie.vote_average >= 8.5 ? "★ TOP" : null,
+    }));
+
+  // Most Interested - Sidebar data
+  const mostInterested = [
+    {
+      rank: 1,
+      title: "Stranger Things",
+      date: "01 Jan, 2026",
+      status: "New Season",
+      interested: "8.7K",
+      image:
+        "https://images.unsplash.com/photo-1594908900066-3f47337549d8?w=100&h=150&fit=crop",
+    },
+    {
+      rank: 2,
+      title: "Jujutsu Kaisen: Execution",
+      date: "08 Jan, 2026",
+      status: "In Theatre",
+      interested: "4.4K",
+      image:
+        "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=100&h=150&fit=crop",
+    },
+    {
+      rank: 3,
+      title: "Jujutsu Kaisen",
+      date: "04 Jan, 2026",
+      status: "New Season",
+      interested: "1.5K",
+      image:
+        "https://images.unsplash.com/photo-1578632292335-df3abbb0d586?w=100&h=150&fit=crop",
+    },
+    {
+      rank: 4,
+      title: "Happy Adventures",
+      date: "15 Jan, 2026",
+      status: "New Movie",
+      interested: "1.2K",
+      image:
+        "https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?w=100&h=150&fit=crop",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-black to-gray-950 text-white overflow-x-hidden">
+      {/* Main Container */}
+      <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 md:py-12 lg:py-20">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
+          {/* Main Content */}
+          <div className="flex-1 min-w-0">
+            {/* Talk Of The Town Section */}
+            {loadingByEndpoint["popular"] ? (
+              <div className="mb-8 sm:mb-10 lg:mb-12">
+                <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                      Talk Of The Town
+                    </h2>
+                  </div>
+                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
+                    View All →
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 px-4 sm:px-6 lg:px-0">
+                  {Array(10)
+                    .fill(0)
+                    .map((_, i) => (
+                      <div
+                        key={i}
+                        className="aspect-[2/3] bg-gray-800/50 rounded-xl animate-pulse"
+                      ></div>
+                    ))}
+                </div>
+              </div>
+            ) : (
+              <ContentSection
+                title="Talk Of The Town"
+                icon={TrendingUp}
+                movies={trendingMovies}
+                layout="grid"
+              />
+            )}
+
+            {/* Recently Watched Section */}
+            {userMoviesLoading ? (
+              <div className="mb-8 sm:mb-10 lg:mb-12">
+                <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Clock className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                      Recently Watched
+                    </h2>
+                  </div>
+                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
+                    View All →
+                  </button>
+                </div>
+                <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
+                  {Array(5)
+                    .fill(0)
+                    .map((_, i) => (
+                      <div
+                        key={i}
+                        className="aspect-[2/3] bg-gray-800/50 rounded-xl animate-pulse flex-shrink-0 w-40 sm:w-48 md:w-56"
+                      ></div>
+                    ))}
+                </div>
+              </div>
+            ) : recentlyWatchedFormatted.length > 0 ? (
+              <ContentSection
+                title="Recently Watched"
+                icon={Clock}
+                movies={recentlyWatchedFormatted}
+                layout="scroll"
+              />
+            ) : null}
+
+            {/* Top Rated Section */}
+            {loadingByEndpoint["top_rated"] ? (
+              <div className="mb-8 sm:mb-10 lg:mb-12">
+                <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Star className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                      Top Rated
+                    </h2>
+                  </div>
+                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
+                    View All →
+                  </button>
+                </div>
+                <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
+                  {Array(5)
+                    .fill(0)
+                    .map((_, i) => (
+                      <div
+                        key={i}
+                        className="aspect-[2/3] bg-gray-800/50 rounded-xl animate-pulse flex-shrink-0 w-40 sm:w-48 md:w-56"
+                      ></div>
+                    ))}
+                </div>
+              </div>
+            ) : (
+              <ContentSection
+                title="Top Rated"
+                icon={Star}
+                movies={topRatedMovies}
+                layout="scroll"
+              />
+            )}
+
+            {/* New Releases Section */}
+            {loadingByEndpoint["upcoming"] ? (
+              <div className="mb-8 sm:mb-10 lg:mb-12">
+                <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                      New Releases
+                    </h2>
+                  </div>
+                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
+                    View All →
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6 px-4 sm:px-6 lg:px-0">
+                  {Array(6)
+                    .fill(0)
+                    .map((_, i) => (
+                      <div
+                        key={i}
+                        className="aspect-[2/3] bg-gray-800/50 rounded-xl animate-pulse"
+                      ></div>
+                    ))}
+                </div>
+              </div>
+            ) : (
+              <ContentSection
+                title="New Releases"
+                icon={Calendar}
+                movies={newReleases}
+                layout="featured"
+              />
+            )}
+
+            {/* Editor's Pick Section */}
+            <div className="mt-8 sm:mt-10 lg:mt-12 px-4 sm:px-6 lg:px-0">
+              <div className="flex items-center gap-3 mb-4 sm:mb-6">
+                <div className="bg-gradient-to-br from-purple-600 to-pink-600 rounded-full p-1.5 sm:p-2">
+                  <Film className="w-4 h-4 sm:w-5 sm:h-5" />
+                </div>
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
+                  Editor's Pick Of The Week
+                </h2>
+              </div>
+              <div className="bg-gradient-to-br from-purple-900/30 to-pink-900/30 rounded-xl sm:rounded-2xl p-6 sm:p-8 lg:p-12 border border-purple-500/20 backdrop-blur-sm relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 to-pink-500/5"></div>
+                <div className="relative z-10">
+                  <p className="text-gray-400 text-sm sm:text-base mb-4">
+                    Featured content coming soon...
+                  </p>
+                  <div className="flex items-center gap-3 text-xs sm:text-sm text-gray-500">
+                    <Star className="w-4 h-4" />
+                    <span>Curated by our editorial team</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Sidebar - Desktop */}
+          <div className="hidden lg:block lg:w-80 xl:w-96">
+            <div className="sticky top-24">
+              <div className="bg-gradient-to-br from-gray-900/60 to-gray-800/40 rounded-2xl p-6 backdrop-blur-md border border-gray-800/50 shadow-2xl">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-2">
+                    <Flame className="w-6 h-6 text-orange-500" />
+                    <h3 className="text-xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+                      Most Interested
+                    </h3>
+                  </div>
+                  <select
+                    value={timeFilter}
+                    onChange={(e) => setTimeFilter(e.target.value)}
+                    className="bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-800 hover:border-purple-500/50 transition-all focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
+                  >
+                    <option>This Month</option>
+                    <option>This Week</option>
+                    <option>Today</option>
+                  </select>
+                </div>
+
+                <div className="space-y-3">
+                  {mostInterested.map((item) => (
+                    <InterestCard key={item.rank} item={item} />
+                  ))}
+                </div>
+
+                {/* Trending Badge */}
+                <div className="mt-6 pt-6 border-t border-gray-800/50">
+                  <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
+                    <TrendingUp className="w-4 h-4 text-orange-500" />
+                    <span>Updated hourly</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Sidebar - Mobile (Floating Button + Bottom Sheet) */}
+          <div className="lg:hidden">
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="fixed bottom-6 right-6 z-50 bg-gradient-to-br from-purple-600 to-pink-600 rounded-full p-4 shadow-2xl hover:shadow-purple-500/50 transition-all active:scale-95 hover:scale-110"
+              aria-label="View Most Interested"
+            >
+              <Flame className="w-6 h-6" />
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                {mostInterested.length}
+              </span>
+            </button>
+
+            {/* Mobile Sidebar Overlay */}
+            {sidebarOpen && (
+              <>
+                <div
+                  className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 animate-fadeIn"
+                  onClick={() => setSidebarOpen(false)}
+                ></div>
+                <div className="fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-br from-gray-900 to-gray-800 rounded-t-3xl p-6 max-h-[85vh] overflow-y-auto shadow-2xl border-t border-gray-700 animate-slideUp">
+                  {/* Handle Bar */}
+                  <div className="flex justify-center mb-4">
+                    <div className="w-12 h-1 bg-gray-600 rounded-full"></div>
+                  </div>
+
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-2">
+                      <Flame className="w-6 h-6 text-orange-500" />
+                      <h3 className="text-xl font-bold">Most Interested</h3>
+                    </div>
+                    <select
+                      value={timeFilter}
+                      onChange={(e) => setTimeFilter(e.target.value)}
+                      className="bg-gray-800/50 border border-gray-700 rounded-lg px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-800 transition-colors focus:outline-none focus:border-purple-500"
+                    >
+                      <option>This Month</option>
+                      <option>This Week</option>
+                      <option>Today</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-3">
+                    {mostInterested.map((item) => (
+                      <InterestCard key={item.rank} item={item} />
+                    ))}
+                  </div>
+
+                  <div className="mt-6 pt-6 border-t border-gray-800/50">
+                    <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
+                      <TrendingUp className="w-4 h-4 text-orange-500" />
+                      <span>Updated hourly</span>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Custom Styles */}
+      <style jsx>{`
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+
+        @keyframes slideUp {
+          from {
+            transform: translateY(100%);
+          }
+          to {
+            transform: translateY(0);
+          }
+        }
+
+        .animate-fadeIn {
+          animation: fadeIn 0.2s ease-out;
+        }
+
+        .animate-slideUp {
+          animation: slideUp 0.3s ease-out;
+        }
+      `}</style>
+    </div>
+  );
+}

@@ -12,7 +12,7 @@ export const fetchUserMovies = createAsyncThunk(
       const res = await axios.get("/movies/mine", {
         headers: { Authorization: `Bearer ${token}` },
       });
-
+      console.log("🟢 Fetched user movies:", res.data);
       return res.data; // IMPORTANT: verify this format
     } catch (error) {
       console.error("🔴 Error fetching user movies", error.response?.data);
@@ -32,7 +32,9 @@ const userMoviesSlice = createSlice({
       })
       .addCase(fetchUserMovies.fulfilled, (state, action) => {
         state.loading = false;
-        state.movies = action.payload;
+        state.movies = Array.isArray(action.payload)
+          ? action.payload
+          : action.payload?.movies || [];
       })
       .addCase(fetchUserMovies.rejected, (state, action) => {
         state.loading = false;
