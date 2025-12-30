@@ -4,6 +4,7 @@ const API = "http://localhost:8000/movies";
 
 export const addToWatchlist = async (movieData) => {
   const token = localStorage.getItem("token");
+
   const res = await axios.post(`${API}/watchlist`, movieData, {
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -12,6 +13,8 @@ export const addToWatchlist = async (movieData) => {
 
 export const markAsWatched = async (movieData) => {
   const token = localStorage.getItem("token");
+  console.log("Calling markAsWatched with movieId:", movieData.movieId);
+
   const res = await axios.patch(
     `${API}/watched/${movieData.movieId}`,
     movieData,
@@ -19,6 +22,7 @@ export const markAsWatched = async (movieData) => {
       headers: { Authorization: `Bearer ${token}` },
     }
   );
+  console.log("Marked as watched:", res.data);
   return res.data;
 };
 

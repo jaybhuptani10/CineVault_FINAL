@@ -6,6 +6,8 @@ import favouriteMoviesReducer from "./favouriteMoviesSlice"; // Import your RTK 
 import userMoviesReducer from "./userMovieSlice";
 import userReducer from "./userSlice";
 import userActivityReducer from "./userActivitySlice";
+import searchRecommendationsReducer from "./searchRecommendations.slice";
+import recommendMovieReducer from "./recommendMovieSlice";
 
 const store = configureStore({
   reducer: {
@@ -16,6 +18,8 @@ const store = configureStore({
     favorites: favouriteMoviesReducer, // Add this line
     userActivity: userActivityReducer,
     userMovies: userMoviesReducer,
+    searchRecommendations: searchRecommendationsReducer,
+    recommendMovies: recommendMovieReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(tmdbApi.middleware), // Add this line

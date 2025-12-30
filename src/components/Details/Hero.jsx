@@ -69,9 +69,11 @@ const Hero = ({
     movieId: String(movieData.id),
     title: movieData.title,
     poster: `https://image.tmdb.org/t/p/w500${movieData.poster_path}`,
-    genres: movieData.genres.map((g) => g.name),
+    genres: movieData.genres?.map((g) => g.name) || [],
     runtime: movieData.runtime,
-    releaseYear: new Date(movieData.release_date).getFullYear(),
+    releaseYear: movieData.release_date
+      ? new Date(movieData.release_date).getFullYear()
+      : null,
     language: movieData.original_language,
     popularity: movieData.popularity,
     voteAverage: movieData.vote_average,

@@ -15,6 +15,8 @@ import InterestCard from "../../component/InterestCard";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchMovies } from "../../../store/moviesSlice";
 import { fetchUserMovies } from "../../../store/userMovieSlice";
+import { fetchSearchRecommendations } from "../../../store/searchRecommendations.slice";
+import { fetchRecommendationsBecauseYouWatched } from "../../../store/recommendMovieSlice";
 
 export default function Home() {
   const dispatch = useDispatch();
@@ -24,6 +26,14 @@ export default function Home() {
   const { movies: userMovies, loading: userMoviesLoading } = useSelector(
     (state) => state.userMovies
   );
+  const { recommendations, loading: recommendationsLoading } = useSelector(
+    (state) => state.searchRecommendations
+  );
+  const {
+    seed,
+    recommendations: watchedRecommendations,
+    loading: watchedLoading,
+  } = useSelector((state) => state.recommendMovies);
   const [timeFilter, setTimeFilter] = useState("This Month");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -32,6 +42,8 @@ export default function Home() {
     dispatch(fetchMovies("upcoming"));
     dispatch(fetchMovies("top_rated"));
     dispatch(fetchUserMovies());
+    dispatch(fetchSearchRecommendations());
+    dispatch(fetchRecommendationsBecauseYouWatched());
   }, [dispatch]);
 
   // Get data from Redux - Talk Of The Town
@@ -75,6 +87,10 @@ export default function Home() {
   // Recently Watched - formatted for ContentSection
   const recentlyWatchedFormatted = (Array.isArray(userMovies) ? userMovies : [])
     .filter((movie) => movie.status === "watched")
+    .sort(
+      (a, b) =>
+        new Date(b.watchedAt).getTime() - new Date(a.watchedAt).getTime()
+    ) // Sort by watchedAt descending
     .slice(0, 10)
     .map((movie) => ({
       id: movie.movieId,
@@ -106,6 +122,37 @@ export default function Home() {
       gradient: "from-amber-900 to-orange-600",
       rating: movie.vote_average ? movie.vote_average.toFixed(1) : "N/A",
       badge: movie.vote_average >= 8.5 ? "★ TOP" : null,
+    }));
+
+  // Search Recommendations
+  const searchRecommendationsFormatted = recommendations
+    .slice(0, 10)
+    .map((movie) => ({
+      id: movie.tmdbMovieId,
+      title: movie.title,
+      subtitle: movie.releaseYear ? movie.releaseYear.toString() : "Movie",
+      image:
+        movie.poster || "https://via.placeholder.com/300x450?text=No+Image",
+      gradient: "from-blue-900 to-indigo-600",
+      rating: "N/A",
+      badge: "RECOMMENDED",
+    }));
+
+  // Because You Watched Recommendations
+  const watchedRecommendationsFormatted = (watchedRecommendations || [])
+    .slice(0, 10)
+    .map((movie) => ({
+      id: movie.id,
+      title: movie.title,
+      subtitle: movie.release_date
+        ? new Date(movie.release_date).getFullYear().toString()
+        : "Movie",
+      image: movie.poster_path
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : "https://via.placeholder.com/300x450?text=No+Image",
+      gradient: "from-purple-900 to-pink-600",
+      rating: movie.vote_average ? movie.vote_average.toFixed(1) : "N/A",
+      badge: "BECAUSE YOU WATCHED",
     }));
 
   // Most Interested - Sidebar data
@@ -223,6 +270,42 @@ export default function Home() {
               />
             ) : null}
 
+            {/* Because You Watched Section */}
+            {watchedLoading ? (
+              <div className="mb-8 sm:mb-10 lg:mb-12">
+                <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Film className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                      Because You Watched
+                    </h2>
+                  </div>
+                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
+                    View All →
+                  </button>
+                </div>
+                <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
+                  {Array(5)
+                    .fill(0)
+                    .map((_, i) => (
+                      <div
+                        key={i}
+                        className="aspect-[2/3] bg-gray-800/50 rounded-xl animate-pulse flex-shrink-0 w-40 sm:w-48 md:w-56"
+                      ></div>
+                    ))}
+                </div>
+              </div>
+            ) : watchedRecommendationsFormatted.length > 0 ? (
+              <ContentSection
+                title={`Because You Watched ${
+                  seed?.title ? `"${seed.title}"` : ""
+                }`}
+                icon={Film}
+                movies={watchedRecommendationsFormatted}
+                layout="scroll"
+              />
+            ) : null}
+
             {/* Top Rated Section */}
             {loadingByEndpoint["top_rated"] ? (
               <div className="mb-8 sm:mb-10 lg:mb-12">
@@ -256,6 +339,40 @@ export default function Home() {
                 layout="scroll"
               />
             )}
+
+            {/* Search Recommendations Section */}
+            {recommendationsLoading ? (
+              <div className="mb-8 sm:mb-10 lg:mb-12">
+                <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Star className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                      Recommended For You
+                    </h2>
+                  </div>
+                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
+                    View All →
+                  </button>
+                </div>
+                <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
+                  {Array(5)
+                    .fill(0)
+                    .map((_, i) => (
+                      <div
+                        key={i}
+                        className="aspect-[2/3] bg-gray-800/50 rounded-xl animate-pulse flex-shrink-0 w-40 sm:w-48 md:w-56"
+                      ></div>
+                    ))}
+                </div>
+              </div>
+            ) : searchRecommendationsFormatted.length > 0 ? (
+              <ContentSection
+                title="Recommended For You"
+                icon={Star}
+                movies={searchRecommendationsFormatted}
+                layout="scroll"
+              />
+            ) : null}
 
             {/* New Releases Section */}
             {loadingByEndpoint["upcoming"] ? (

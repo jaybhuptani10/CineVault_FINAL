@@ -44,14 +44,7 @@ const SearchModal = ({ isOpen, onClose, onNavigate }) => {
       }
 
       setLoading(true);
-      if (!window.lastLoggedQuery) window.lastLoggedQuery = {};
-      if (
-        !window.lastLoggedQuery[debouncedQuery] ||
-        Date.now() - window.lastLoggedQuery[debouncedQuery] > 5000
-      ) {
-        logSearch(debouncedQuery);
-        window.lastLoggedQuery[debouncedQuery] = Date.now();
-      }
+      // Removed logSearch from here
       // ✅ Use your reusable search function
       const data = await searchTMDB(debouncedQuery);
 
@@ -99,9 +92,13 @@ const SearchModal = ({ isOpen, onClose, onNavigate }) => {
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
-    } else if (e.key === "Enter" && selectedIndex >= 0) {
+    } else if (e.key === "Enter") {
       e.preventDefault();
-      handleSelect(results[selectedIndex]);
+      if (selectedIndex >= 0) {
+        handleSelect(results[selectedIndex]);
+      } else if (debouncedQuery) {
+        logSearch(debouncedQuery);
+      }
     }
   };
 
@@ -222,7 +219,10 @@ const SearchModal = ({ isOpen, onClose, onNavigate }) => {
                 {recentSearches.slice(0, 5).map((search, index) => (
                   <div
                     key={index}
-                    onClick={() => setSearchQuery(search.query)}
+                    onClick={() => {
+                      logSearch(search.query);
+                      setSearchQuery(search.query);
+                    }}
                     className="flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer transition-all"
                   >
                     <Search className="text-gray-500" size={16} />
