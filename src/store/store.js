@@ -8,6 +8,7 @@ import userReducer from "./userSlice";
 import userActivityReducer from "./userActivitySlice";
 import searchRecommendationsReducer from "./searchRecommendations.slice";
 import recommendMovieReducer from "./recommendMovieSlice";
+import genreBasedRecommendReducer from "./genreBasedRecommendSlice";
 
 const store = configureStore({
   reducer: {
@@ -20,6 +21,7 @@ const store = configureStore({
     userMovies: userMoviesReducer,
     searchRecommendations: searchRecommendationsReducer,
     recommendMovies: recommendMovieReducer,
+    genreBasedRecommend: genreBasedRecommendReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(tmdbApi.middleware), // Add this line

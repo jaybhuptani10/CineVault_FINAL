@@ -17,6 +17,7 @@ import { fetchMovies } from "../../../store/moviesSlice";
 import { fetchUserMovies } from "../../../store/userMovieSlice";
 import { fetchSearchRecommendations } from "../../../store/searchRecommendations.slice";
 import { fetchRecommendationsBecauseYouWatched } from "../../../store/recommendMovieSlice";
+import { fetchGenreBasedRecommendations } from "../../../store/genreBasedRecommendSlice";
 
 export default function Home() {
   const dispatch = useDispatch();
@@ -34,6 +35,11 @@ export default function Home() {
     recommendations: watchedRecommendations,
     loading: watchedLoading,
   } = useSelector((state) => state.recommendMovies);
+  const {
+    seed: genreSeed,
+    recommendations: genreRecommendations,
+    loading: genreLoading,
+  } = useSelector((state) => state.genreBasedRecommend);
   const [timeFilter, setTimeFilter] = useState("This Month");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -44,6 +50,7 @@ export default function Home() {
     dispatch(fetchUserMovies());
     dispatch(fetchSearchRecommendations());
     dispatch(fetchRecommendationsBecauseYouWatched());
+    dispatch(fetchGenreBasedRecommendations());
   }, [dispatch]);
 
   // Get data from Redux - Talk Of The Town
@@ -153,6 +160,20 @@ export default function Home() {
       gradient: "from-purple-900 to-pink-600",
       rating: movie.vote_average ? movie.vote_average.toFixed(1) : "N/A",
       badge: "BECAUSE YOU WATCHED",
+    }));
+
+  // Genre-Based Recommendations
+  const genreRecommendationsFormatted = (genreRecommendations || [])
+    .slice(0, 10)
+    .map((movie) => ({
+      id: movie.movieId,
+      title: movie.title,
+      subtitle: movie.releaseYear ? movie.releaseYear.toString() : "Movie",
+      image:
+        movie.poster || "https://via.placeholder.com/300x450?text=No+Image",
+      gradient: "from-blue-900 to-indigo-600",
+      rating: movie.voteAverage ? movie.voteAverage.toFixed(1) : "N/A",
+      badge: "GENRE BASED",
     }));
 
   // Most Interested - Sidebar data
@@ -302,6 +323,40 @@ export default function Home() {
                 }`}
                 icon={Film}
                 movies={watchedRecommendationsFormatted}
+                layout="scroll"
+              />
+            ) : null}
+
+            {/* Genre-Based Recommendations Section */}
+            {genreLoading ? (
+              <div className="mb-8 sm:mb-10 lg:mb-12">
+                <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Star className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                      Movies you may like
+                    </h2>
+                  </div>
+                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
+                    View All →
+                  </button>
+                </div>
+                <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
+                  {Array(5)
+                    .fill(0)
+                    .map((_, i) => (
+                      <div
+                        key={i}
+                        className="aspect-[2/3] bg-gray-800/50 rounded-xl animate-pulse flex-shrink-0 w-40 sm:w-48 md:w-56"
+                      ></div>
+                    ))}
+                </div>
+              </div>
+            ) : genreRecommendationsFormatted.length > 0 ? (
+              <ContentSection
+                title={`Movies you may like`}
+                icon={Star}
+                movies={genreRecommendationsFormatted}
                 layout="scroll"
               />
             ) : null}
