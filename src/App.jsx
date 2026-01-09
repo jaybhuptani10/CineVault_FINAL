@@ -11,6 +11,10 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchUserProfile } from "./store/authSlice";
 import LandingPage from "./components/LandindPage";
 import Home from "./components/Home Page comp/Home/Home";
+import ListDetails from "./components/Profile/ListDetails";
+import Social from "./pages/Social";
+import UserProfile from "./pages/UserProfile";
+import PublicListView from "./components/Lists/PublicListView";
 
 // Axios global settings
 axios.defaults.baseURL = import.meta.env.VITE_BACKEND_URL; // <-- Set your API base URL here
@@ -42,16 +46,23 @@ const App = () => {
     <BrowserRouter>
       {/* Navbar placed here so it renders on every route */}
       <Navbar />
-      <Routes>
-        <Route
-          path="/"
-          element={isAuthenticated ? <Home /> : <LandingPage />}
-        />
-        <Route path="/movie" element={<Movies />} />
-        <Route path="/movie/:id" element={<Detailed />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/auth" element={<Auth />} />
-      </Routes>
+      <main>
+        <Routes>
+          <Route
+            path="/"
+            element={isAuthenticated ? <Home /> : <LandingPage />}
+          />
+          <Route path="/movie" element={<Movies />} />
+          <Route path="/movie/:id" element={<Detailed />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/profile/:userId" element={<UserProfile />} />
+          <Route path="/:username" element={<UserProfile />} />
+          <Route path="/lists/:listId" element={<ListDetails />} />
+          <Route path="/list/:listId" element={<PublicListView />} />
+          <Route path="/social" element={<Social />} />
+          <Route path="/auth" element={<Auth />} />
+        </Routes>
+      </main>
     </BrowserRouter>
   );
 };

@@ -1,21 +1,12 @@
 @import "tailwindcss";
+@import "./theme.css";
 
-body{
-  font-family: "Montserrat", sans-serif;
-  font-optical-sizing: auto;
-  font-style: normal;
-}
-.head-font{
-  font-family: "Anta", sans-serif;
-  font-weight: 800;
-  font-style: normal;
-  
-}
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Additional utility classes */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-.animate-fadeIn {
-  animation: fadeIn 0.25s ease-out;
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }

@@ -1,82 +1,182 @@
 import React from "react";
-import { Edit3 } from "lucide-react";
-const Header = ({ user, setShowEditModal, stats }) => {
+import { Edit3, MapPin, Share2 } from "lucide-react";
+
+const Header = ({ user, setShowEditModal, setShowShareModal, stats }) => {
   return (
-    <div className="relative mb-12 group">
-      <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 rounded-3xl blur opacity-25 group-hover:opacity-40 transition-all duration-500 animate-gradient-x"></div>
+    <div className="relative mb-12 mt-4">
+      <style>{`
+        @keyframes profileFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-8px); }
+        }
+        @keyframes statPulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.05); }
+        }
+        @keyframes shimmerSlide {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+        .animate-profile-float {
+          animation: profileFloat 4s ease-in-out infinite;
+        }
+        .animate-stat-pulse {
+          animation: statPulse 2s ease-in-out infinite;
+        }
+      `}</style>
 
-      <div className="relative bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-xl rounded-3xl p-8 border border-gray-700/50 shadow-2xl overflow-hidden">
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-blue-500 animate-gradient-shift"></div>
-        </div>
+      {/* Main Header Card */}
+      <div className="relative overflow-hidden">
+        {/* Glassmorphic Background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-white/[0.02] to-transparent backdrop-blur-2xl rounded-3xl"></div>
 
-        <div className="relative flex flex-col md:flex-row items-center gap-8">
-          {/* Enhanced Profile Picture */}
-          <div className="relative">
-            <div className="absolute -inset-4 bg-gradient-to-r from-purple-500 via-pink-500 to-blue-500 rounded-full blur-xl opacity-75 transition-all duration-500 animate-spin-slow"></div>
-            <div className="relative">
-              <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white/30 shadow-2xl backdrop-blur-sm bg-gradient-to-br from-purple-600 via-pink-600 to-blue-600 flex items-center justify-center text-5xl font-bold animate-float">
-                <img
-                  className="w-full h-full object-cover"
-                  src={user?.profilePic}
-                  alt=""
-                />
+        {/* Border Gradient */}
+        <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-red-600/20 via-rose-600/10 to-transparent opacity-50"></div>
+        <div className="absolute inset-[1px] rounded-3xl bg-gradient-to-br from-gray-900/90 to-black/90 backdrop-blur-xl"></div>
+
+        {/* Content */}
+        <div className="relative p-8 md:p-10">
+          <div className="flex flex-col md:flex-row gap-8 items-center md:items-start">
+            {/* Profile Picture Section */}
+            <div className="relative flex-shrink-0">
+              {/* Animated Glow Ring */}
+              <div className="absolute -inset-4 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 rounded-full opacity-30 blur-2xl animate-profile-float"></div>
+
+              {/* Profile Picture Container */}
+              <div className="relative">
+                <div className="w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 border-white/10 shadow-2xl bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center relative group">
+                  {user?.profilePic ? (
+                    <img
+                      className="w-full h-full object-cover"
+                      src={user.profilePic}
+                      alt={user.fullName || "Profile"}
+                    />
+                  ) : (
+                    <span className="text-7xl font-cinzel font-bold bg-gradient-to-br from-red-500 via-rose-500 to-pink-500 bg-clip-text text-transparent">
+                      {user?.fullName?.charAt(0).toUpperCase() || "U"}
+                    </span>
+                  )}
+
+                  {/* Hover Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                </div>
+
+                {/* Edit Button */}
+                <button
+                  onClick={() => setShowEditModal(true)}
+                  className="absolute bottom-0 right-0 p-3 bg-gradient-to-r from-red-600 to-rose-600 rounded-full shadow-xl hover:scale-110 hover:shadow-red-600/50 transition-all duration-300 border-2 border-white/20 group"
+                >
+                  <Edit3
+                    size={18}
+                    className="text-white group-hover:rotate-12 transition-transform duration-300"
+                  />
+                </button>
               </div>
-              <button className="absolute bottom-0 right-0 p-2.5 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full shadow-lg hover:scale-110 transition-all duration-300 animate-bounce-slow border-2 border-white/20">
-                <Edit3 size={18} />
-              </button>
             </div>
-          </div>
 
-          {/* Enhanced Profile Info */}
-          <div className="flex-1 text-center md:text-left">
-            <h1 className="text-5xl font-bold mb-3 bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent animate-gradient-x">
-              {user?.fullName}
-            </h1>
-            <p className="text-gray-400 mb-5 text-lg">
-              Movie Enthusiast • Cinephile • Film Critic
-            </p>
-            <div className="flex flex-wrap gap-3 justify-center md:justify-start">
-              <button
-                onClick={() => setShowEditModal(true)}
-                className="px-6 py-2.5 bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 rounded-full hover:from-purple-500 hover:via-pink-500 hover:to-purple-500 transition-all duration-300 shadow-lg hover:shadow-pink-500/50 hover:scale-105 font-medium animate-gradient-x"
-              >
-                Edit Profile
-              </button>
-              <button className="px-6 py-2.5 bg-gray-700/50 hover:bg-gray-600/50 rounded-full transition-all duration-300 border border-gray-600 hover:border-gray-500 font-medium">
-                Share Profile
-              </button>
-            </div>
-          </div>
+            {/* User Info Section */}
+            <div className="flex-1 text-center md:text-left">
+              {/* Name and Username */}
+              <div className="mb-6">
+                <div className="flex items-center justify-center md:justify-start gap-3 mb-2">
+                  <h1 className="text-4xl md:text-5xl font-cinzel font-bold bg-gradient-to-r from-red-500 via-rose-500 to-pink-500 bg-clip-text text-transparent">
+                    {user?.fullName}
+                  </h1>
+                </div>
+                <p className="text-gray-400 font-montserrat text-base">
+                  @{user?.username}
+                  {user?.bio && <span className="mx-2">•</span>}
+                  {user?.bio && (
+                    <span className="text-gray-500">{user.bio}</span>
+                  )}
+                </p>
+              </div>
 
-          {/* Enhanced Stats with Animations */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full md:w-auto">
-            {stats.map((stat, idx) => (
-              <div
-                key={idx}
-                className="relative group/stat animate-slideInUp"
-                style={{ animationDelay: `${idx * 0.1}s` }}
-              >
-                <div
-                  className={`absolute -inset-1 bg-gradient-to-r ${stat.color} opacity-0 group-hover/stat:opacity-30 rounded-2xl blur-lg transition-all duration-500`}
-                ></div>
-                <div className="relative bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-sm rounded-2xl p-5 border border-gray-700/50 hover:border-gray-600 transition-all duration-300 hover:scale-105 hover:-translate-y-1 shadow-lg">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div
-                      className={`p-2 bg-gradient-to-r ${stat.color} rounded-lg`}
-                    >
-                      <stat.icon size={20} className="text-white" />
+              {/* Stats Grid - Horizontal */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                {stats.map((stat, idx) => (
+                  <div key={idx} className="group relative overflow-hidden">
+                    {/* Card Background */}
+                    <div className="relative bg-gradient-to-br from-white/5 to-white/[0.02] backdrop-blur-sm rounded-2xl p-5 border border-white/10 hover:border-red-600/30 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-red-600/20">
+                      {/* Shimmer Effect on Hover */}
+                      <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/5 to-transparent"></div>
+
+                      {/* Icon */}
+                      <div className="flex justify-center md:justify-start mb-3">
+                        <div className="p-2.5 bg-gradient-to-r from-red-600 to-rose-600 rounded-xl shadow-lg group-hover:shadow-red-600/50 transition-shadow duration-300">
+                          <stat.icon size={20} className="text-white" />
+                        </div>
+                      </div>
+
+                      {/* Value */}
+                      <div className="text-3xl font-bold text-white font-cinzel mb-1 group-hover:text-red-400 transition-colors duration-300">
+                        {stat.value}
+                      </div>
+
+                      {/* Label */}
+                      <div className="text-xs text-gray-400 font-montserrat uppercase tracking-wider">
+                        {stat.label}
+                      </div>
                     </div>
                   </div>
-                  <div className="text-3xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
-                    {stat.value}
-                  </div>
-                  <div className="text-xs text-gray-400 font-medium mt-1">
-                    {stat.label}
-                  </div>
-                </div>
+                ))}
               </div>
-            ))}
+
+              {/* Location and Interests Row */}
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 mb-6">
+                {/* Location */}
+                {user?.location && (
+                  <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full border border-white/10">
+                    <MapPin size={16} className="text-red-500" />
+                    <span className="text-sm font-montserrat text-gray-300">
+                      {user.location}
+                    </span>
+                  </div>
+                )}
+
+                {/* Interests */}
+                {user?.interests && user.interests.length > 0 && (
+                  <>
+                    {user.interests.slice(0, 3).map((interest, idx) => (
+                      <span
+                        key={idx}
+                        className="px-4 py-2 bg-gradient-to-r from-red-600/20 to-rose-600/20 border border-red-600/30 text-red-400 rounded-full text-xs font-montserrat font-medium hover:border-red-500/50 transition-colors duration-300"
+                      >
+                        {interest}
+                      </span>
+                    ))}
+                    {user.interests.length > 3 && (
+                      <span className="px-4 py-2 bg-white/5 border border-white/10 text-gray-400 rounded-full text-xs font-montserrat">
+                        +{user.interests.length - 3} more
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap gap-3 justify-center md:justify-start">
+                <button
+                  onClick={() => setShowEditModal(true)}
+                  className="group relative px-6 py-3 bg-gradient-to-r from-red-600 to-rose-600 rounded-xl hover:from-red-700 hover:to-rose-700 transition-all duration-300 shadow-lg hover:shadow-red-600/50 font-montserrat font-semibold text-sm flex items-center gap-2 hover:scale-105 overflow-hidden"
+                >
+                  {/* Shimmer Effect */}
+                  <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+                  <Edit3 size={16} className="relative z-10" />
+                  <span className="relative z-10">Edit Profile</span>
+                </button>
+
+                <button
+                  onClick={() => setShowShareModal(true)}
+                  className="group relative px-6 py-3 bg-white/5 hover:bg-white/10 rounded-xl transition-all duration-300 border border-white/10 hover:border-white/20 font-montserrat font-semibold text-sm flex items-center gap-2 hover:scale-105 overflow-hidden"
+                >
+                  {/* Shimmer Effect */}
+                  <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+                  <Share2 size={16} className="relative z-10" />
+                  <span className="relative z-10">Share Profile</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

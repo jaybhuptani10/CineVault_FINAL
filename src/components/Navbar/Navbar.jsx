@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { X, Film } from "lucide-react";
+import { Link } from "react-router-dom";
 import SearchBar from "./SearchBar";
 
 export default function Navbar() {
@@ -15,10 +16,10 @@ export default function Navbar() {
   }, []);
 
   const menuItems = [
-    { id: "01", label: "HOME" },
-    { id: "02", label: "ABOUT" },
-    { id: "03", label: "SERVICES" },
-    { id: "04", label: "PROFILE" },
+    { id: "01", label: "HOME", path: "/" },
+    { id: "02", label: "MOVIES", path: "/movie" },
+    { id: "03", label: "SOCIAL", path: "/social" },
+    { id: "04", label: "PROFILE", path: "/profile" },
   ];
 
   const socials = ["Twitter", "GitHub", "LinkedIn"];
@@ -27,18 +28,26 @@ export default function Navbar() {
     <>
       {/* Main Navbar */}
       <nav
-        className={`fixed w-full top-0 left-0 right-0 z-40 transition-all duration-300 ${
-          scrolled ? "bg-black/80 backdrop-blur-md shadow-lg" : "bg-transparent"
+        className={`fixed w-full top-0 left-0 right-0 z-40 transition-all duration-300 border-b border-white/5 ${
+          scrolled
+            ? "bg-black/90 backdrop-blur-md shadow-lg py-3"
+            : "bg-black/50 backdrop-blur-sm py-1"
         }`}
       >
-        <div className="max-w-8xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Film className="w-8 h-8 text-red-500" />
-            <span className="text-2xl font-bold text-white">CINEVAULT</span>
-          </div>
+        <div className="max-w-8xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+          {/* Logo - Fixed width to prevent collision */}
+          <Link to="/" className="flex items-center gap-2 flex-shrink-0">
+            <div className="w-8 h-8 bg-gradient-to-br from-red-600 to-rose-600 rounded-lg flex items-center justify-center flex-shrink-0">
+              <Film className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xl sm:text-2xl font-cinzel font-bold bg-gradient-to-r from-red-500 to-rose-500 bg-clip-text text-transparent whitespace-nowrap">
+              CINEVAULT
+            </span>
+          </Link>
 
-          <div className="flex items-center gap-4">
-            {/* Search bar - shown on small+ screens, placed to the left of hamburger */}
+          {/* Right side - Search and Menu */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            {/* Search bar - shown on small+ screens */}
             <div className="hidden sm:block">
               <SearchBar />
             </div>
@@ -46,7 +55,7 @@ export default function Navbar() {
             {/* Hamburger Button */}
             <button
               onClick={() => setIsOpen(true)}
-              className="relative w-10 h-10 flex flex-col items-center justify-center gap-1.5 group"
+              className="relative w-10 h-10 flex flex-col items-center justify-center gap-1.5 group flex-shrink-0"
               aria-label="Open menu"
             >
               <span className="w-7 h-0.5 bg-white transition-all duration-300 group-hover:w-8 group-hover:bg-red-500"></span>
@@ -87,9 +96,9 @@ export default function Navbar() {
           {/* Navigation Links */}
           <nav className="space-y-2">
             {menuItems.map((item, index) => (
-              <a
+              <Link
                 key={item.id}
-                href={`#${item.label.toLowerCase()}`}
+                to={item.path}
                 onClick={() => setIsOpen(false)}
                 className={`block group transition-all duration-500 ${
                   isOpen
@@ -108,7 +117,7 @@ export default function Navbar() {
                     {item.label}
                   </span>
                 </div>
-              </a>
+              </Link>
             ))}
           </nav>
 
@@ -140,12 +149,10 @@ export default function Navbar() {
         {/* Decorative Elements */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-red-500/10 rounded-full blur-3xl -z-10 animate-pulse" />
         <div
-          className="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl -z-10 animate-pulse"
+          className="absolute bottom-0 left-0 w-48 h-48 bg-rose-500/10 rounded-full blur-3xl -z-10 animate-pulse"
           style={{ animationDelay: "1s" }}
         />
       </div>
-
-      {/* Demo Content */}
     </>
   );
 }

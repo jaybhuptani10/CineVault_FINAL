@@ -21,7 +21,7 @@ import { fetchGenreBasedRecommendations } from "../../../store/genreBasedRecomme
 
 export default function Home() {
   const dispatch = useDispatch();
-  const { moviesByEndpoint, loadingByEndpoint, errorByEndpoint } = useSelector(
+  const { moviesByEndpoint, loadingByEndpoint } = useSelector(
     (state) => state.movies
   );
   const { movies: userMovies, loading: userMoviesLoading } = useSelector(
@@ -229,7 +229,7 @@ export default function Home() {
                 <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
                   <div className="flex items-center gap-2 sm:gap-3">
                     <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
-                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold ">
                       Talk Of The Town
                     </h2>
                   </div>

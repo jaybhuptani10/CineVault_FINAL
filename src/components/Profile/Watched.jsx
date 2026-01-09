@@ -1,12 +1,7 @@
 import React, { useState } from "react";
 import { Film, Star, Calendar, Clock, Trash2, Eye, Heart } from "lucide-react";
 
-const Watched = ({
-  filmTabs,
-  activeFilmTab,
-  setActiveFilmTab,
-  movies = [],
-}) => {
+const Watched = ({ activeFilmTab, movies = [] }) => {
   const [hoveredMovie, setHoveredMovie] = useState(null);
 
   // Filter movies based on active tab
@@ -44,27 +39,6 @@ const Watched = ({
 
   return (
     <div className="space-y-6">
-      {/* Tabs */}
-      <div className="overflow-x-auto">
-        <div className="flex gap-2 min-w-max">
-          {filmTabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveFilmTab(tab.id)}
-              className={`px-5 py-2.5 rounded-xl font-medium transition-all duration-300 flex items-center gap-2 ${
-                activeFilmTab === tab.id
-                  ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg scale-105"
-                  : "bg-gray-800/50 text-gray-400 hover:text-white hover:bg-gray-700/50 hover:scale-105"
-              }`}
-            >
-              {tab.icon && <tab.icon size={16} />}
-              {tab.label}
-              <span className="text-xs opacity-70">({tab.count})</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
       {/* Movies Grid/List */}
       {filteredMovies.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 px-4">
@@ -77,9 +51,7 @@ const Watched = ({
           <p className="text-gray-500 text-center">
             {activeFilmTab === "all"
               ? "Start watching movies to see them here!"
-              : `No movies rated as "${
-                  filmTabs.find((t) => t.id === activeFilmTab)?.label
-                }" yet.`}
+              : `No movies in this category yet.`}
           </p>
         </div>
       ) : (

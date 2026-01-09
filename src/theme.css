@@ -1,0 +1,50 @@
+/* CineVault Theme - CSS Variables Only */
+/* These variables can be used alongside Tailwind classes */
+
+:root {
+  /* Cinematic Red Theme Colors */
+  --color-primary: #dc2626;
+  --color-primary-dark: #b91c1c;
+  --color-primary-light: #ef4444;
+  --color-secondary: #e11d48;
+  --color-secondary-dark: #be123c;
+  --color-secondary-light: #f43f5e;
+  
+  /* Fonts */
+  --font-display: 'Cinzel', serif;
+  --font-body: 'Montserrat', sans-serif;
+  --font-ui: 'Inter', sans-serif;
+}
+
+/* Minimal utility classes that don't conflict with Tailwind */
+.font-cinzel {
+  font-family: var(--font-display);
+  letter-spacing: 0.05em;
+}
+
+.font-montserrat {
+  font-family: var(--font-body);
+}
+
+.font-inter {
+  font-family: var(--font-ui);
+}
+
+/* Custom scrollbar for red theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #111827;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #dc2626 0%, #e11d48 100%);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #b91c1c 0%, #be123c 100%);
+}

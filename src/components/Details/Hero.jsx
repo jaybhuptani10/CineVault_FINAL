@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { Star, Calendar, Clock, Eye, Edit3, BookmarkPlus } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  Star,
+  Calendar,
+  Clock,
+  Eye,
+  Edit3,
+  BookmarkPlus,
+  Cast,
+  List,
+} from "lucide-react";
 import {
   addToWatchlist,
   markAsWatched,
@@ -9,6 +19,8 @@ import {
 } from "../../services/movieService";
 import { toast } from "react-toastify";
 import Interests from "./Interests";
+import SaveToListModal from "../component/SaveToListModal";
+import { fetchUserLists } from "../../store/listsSlice";
 
 const Hero = ({
   movieData,
@@ -18,16 +30,17 @@ const Hero = ({
   setIsInWatchlist,
   setIsWatched,
   setShowReviewModal,
-  ratingOptions,
-  userRating,
   keywords,
   setUserRating,
-  existingUserReview,
   setExistingUserReview,
   director,
+  cast,
 }) => {
+  const dispatch = useDispatch();
+  const { user } = useSelector((state) => state.auth);
   const [loading, setLoading] = useState(false);
-  const [userReview, setUserReview] = useState(null);
+
+  const [showSaveToListModal, setShowSaveToListModal] = useState(false);
 
   // 🟢 Fetch movie state from backend on mount
   useEffect(() => {
@@ -63,7 +76,15 @@ const Hero = ({
     };
 
     fetchUserMovie();
-  }, [movieData.id]);
+
+    // Pre-load lists for faster modal opening
+    if (user) {
+      const userId = user._id || user.userId;
+      if (userId) {
+        dispatch(fetchUserLists(userId));
+      }
+    }
+  }, [movieData.id, user, dispatch]);
 
   // Movie payload for API calls
   const moviePayload = {
@@ -79,10 +100,12 @@ const Hero = ({
     popularity: movieData.popularity,
     voteAverage: movieData.vote_average,
     keywords: keywords.keywords?.map((k) => k.name) || [],
+    director: director?.name || "Unknown",
+    actors: cast.slice(0, 3).map((actor) => actor.name) || [],
   };
 
-  // 🟦 Handle Watchlist Toggle
-  const handleWatchlistToggle = async () => {
+  // 🟦 Handle Watchlist Toggle (Now handled via Save to List modal)
+  /* const handleWatchlistToggle = async () => {
     try {
       setLoading(true);
       if (isInWatchlist) {
@@ -100,7 +123,7 @@ const Hero = ({
     } finally {
       setLoading(false);
     }
-  };
+  }; */
 
   // 🟢 Handle Watched Toggle
   const handleWatchedToggle = async () => {
@@ -152,7 +175,7 @@ const Hero = ({
   return (
     <>
       {/* Hero Section */}
-      <div className="relative min-h-[75vh] flex items-end bg-black">
+      <div className="relative min-h-screen sm:min-h-[75vh] flex items-end bg-black">
         {/* Background Image */}
         <div className="absolute inset-0">
           <img
@@ -165,21 +188,21 @@ const Hero = ({
         </div>
 
         {/* Content */}
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-6 lg:px-12 pb-12">
-          <div className="flex flex-col lg:flex-row gap-8 items-end">
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pb-8 sm:pb-12">
+          <div className="flex flex-col gap-6 sm:gap-8 items-end sm:flex-row">
             {/* Movie Poster */}
-            <div className="flex-shrink-0">
+            <div className="flex-shrink-0 w-40 sm:w-56 lg:w-72 mx-auto sm:mx-0">
               <img
                 src={`https://image.tmdb.org/t/p/w500${movieData.poster_path}`}
                 alt={movieData.title}
-                className="w-56 lg:w-72 h-auto rounded-xl shadow-2xl"
+                className="w-full h-auto rounded-xl shadow-2xl"
               />
             </div>
 
             {/* Movie Info */}
-            <div className="flex-1 space-y-4 pb-4">
+            <div className="flex-1 space-y-3 sm:space-y-4 pb-0 sm:pb-4 w-full sm:w-auto">
               {/* Movie Type, Year, Runtime */}
-              <div className="flex items-center gap-2 text-sm text-gray-300">
+              <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-300 justify-center sm:justify-start">
                 <span>Movie</span>
                 <span>•</span>
                 <span>{new Date(movieData.release_date).getFullYear()}</span>
@@ -188,12 +211,12 @@ const Hero = ({
               </div>
 
               {/* Title */}
-              <h1 className="text-4xl lg:text-5xl font-bold text-white leading-tight">
+              <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold text-white leading-tight text-center sm:text-left">
                 {movieData.title}
               </h1>
 
               {/* Info Grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-3 text-sm pt-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-x-8 sm:gap-y-3 text-xs sm:text-sm pt-2">
                 <div>
                   <p className="text-gray-400 mb-1">Directed By</p>
                   <p className="text-white font-medium">
@@ -222,29 +245,39 @@ const Hero = ({
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-3 pt-4">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4 w-full sm:w-auto">
                 {/* Mark as Watched */}
                 <button
                   onClick={handleWatchedToggle}
                   disabled={loading}
-                  className={`flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-semibold transition-all duration-300 ${
+                  className={`group relative flex items-center justify-center gap-3 px-8 py-3.5 rounded-lg font-semibold transition-all duration-300 text-sm overflow-hidden ${
                     isWatched
-                      ? "bg-purple-600 hover:bg-purple-700 text-white"
-                      : "bg-purple-600 hover:bg-purple-700 text-white"
-                  }`}
+                      ? "bg-white/10 hover:bg-white/15 text-white border border-white/20 hover:border-white/30 backdrop-blur-md"
+                      : "bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 hover:border-white/20 backdrop-blur-md"
+                  } disabled:opacity-50 disabled:cursor-not-allowed`}
                 >
-                  <Eye className="w-5 h-5" />
-                  {isWatched ? "Watched ✓" : "Mark as Watched"}
+                  <Eye
+                    className={`w-4 h-4 relative z-10 transition-all duration-300 ${
+                      isWatched
+                        ? "text-emerald-400"
+                        : "text-gray-400 group-hover:text-white"
+                    }`}
+                  />
+                  <span className="relative z-10">
+                    {isWatched ? "Watched" : "Mark as Watched"}
+                  </span>
+                  {isWatched && (
+                    <span className="text-emerald-400 text-xs">✓</span>
+                  )}
                 </button>
 
-                {/* Add to Collection */}
+                {/* Save to List */}
                 <button
-                  onClick={handleWatchlistToggle}
-                  disabled={loading}
-                  className="flex items-center justify-center gap-2 px-8 py-3.5 bg-gray-800/90 hover:bg-gray-700/90 rounded-xl font-semibold transition-all duration-300 text-white backdrop-blur-sm"
+                  onClick={() => setShowSaveToListModal(true)}
+                  className="group relative flex items-center justify-center gap-3 px-8 py-3.5 rounded-lg font-semibold transition-all duration-300 text-sm overflow-hidden bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 hover:border-white/20 backdrop-blur-md"
                 >
-                  <BookmarkPlus className="w-5 h-5" />
-                  Add to Collection
+                  <List className="w-4 h-4 relative z-10 transition-all duration-300 text-gray-400 group-hover:text-white" />
+                  <span className="relative z-10">Save to List</span>
                 </button>
               </div>
             </div>
@@ -253,14 +286,23 @@ const Hero = ({
       </div>
 
       {/* Overview Section */}
-      <div className="bg-black py-8">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          <h2 className="text-2xl font-bold text-white mb-4">Overview</h2>
-          <p className="text-gray-300 text-lg leading-relaxed max-w-5xl">
+      <div className="bg-black py-6 sm:py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
+          <h2 className="text-xl sm:text-2xl font-bold text-white mb-3 sm:mb-4">
+            Overview
+          </h2>
+          <p className="text-gray-300 text-sm sm:text-base leading-relaxed max-w-5xl">
             {movieData.overview}
           </p>
         </div>
       </div>
+
+      {/* Save to List Modal */}
+      <SaveToListModal
+        isOpen={showSaveToListModal}
+        onClose={() => setShowSaveToListModal(false)}
+        movie={movieData}
+      />
     </>
   );
 };

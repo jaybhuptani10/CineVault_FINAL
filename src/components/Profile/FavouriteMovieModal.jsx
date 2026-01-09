@@ -116,9 +116,16 @@ const FavoriteMovieModal = ({
         return;
       }
 
-      const res = await axios.patch(
-        `/movies/favourite/${movie.id}`, // 👈 Correct backend route
-        { isFavourite: true }, // 👈 Required by backend
+      // Call the correct favorites API endpoint
+      const res = await axios.post(
+        `/user/favorites`,
+        {
+          movieId: String(movie.id),
+          movieTitle: movie.title,
+          posterUrl: movie.poster || "",
+          movieYear: movie.year || "",
+          color: "from-blue-600 to-purple-600", // Default color
+        },
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -127,18 +134,24 @@ const FavoriteMovieModal = ({
         }
       );
 
-      console.log("Favourite updated:", res.data);
+      console.log("Favourite added:", res.data);
       toast.success("Added to favourites ❤️");
 
-      // Optionally update UI
+      // Refresh favorites from server
+      dispatch(fetchFavorites());
+
+      // Update local state
       setFavorites((prev) =>
         prev.find((f) => String(f.id) === String(movie.id))
           ? prev
           : [...prev, movie]
       );
+
+      // Call parent callback
+      if (typeof onAddFavorite === "function") onAddFavorite(movie);
     } catch (error) {
       console.error("Error adding favorite movie:", error);
-      toast.error("Failed to update favourite ❌");
+      toast.error(error.response?.data?.error || "Failed to add favourite ❌");
     } finally {
       setAddingId(null);
     }
