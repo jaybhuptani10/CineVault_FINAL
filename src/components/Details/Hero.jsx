@@ -32,7 +32,7 @@ const Hero = ({
   setShowReviewModal,
   keywords,
   setUserRating,
-  setExistingUserReview,
+
   director,
   cast,
 }) => {
@@ -48,28 +48,20 @@ const Hero = ({
       try {
         const userMovies = await getUserMovies();
         const current = userMovies.find(
-          (m) => m.movieId === String(movieData.id)
+          (m) => m.movieId === String(movieData.id),
         );
 
         if (!current) {
           setIsInWatchlist(false);
           setIsWatched(false);
           setUserRating(null);
-          setExistingUserReview(null);
+          setUserRating(null);
           return;
         }
 
         setIsInWatchlist(current.status === "watchlist");
         setIsWatched(current.status === "watched");
         current.rating && setUserRating(current.rating);
-
-        if (current.review) {
-          setExistingUserReview({
-            snippet: current.review,
-            rating: current.rating,
-            timestamp: current.reviewAt || current.watchedAt,
-          });
-        }
       } catch (err) {
         console.error("❌ Error fetching user movie:", err);
       }

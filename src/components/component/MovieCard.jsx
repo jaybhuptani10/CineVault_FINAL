@@ -1,9 +1,22 @@
 import React from "react";
-import { Play, Star } from "lucide-react";
+import { Play, Star, Flame } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { toggleInterest } from "../../store/interestSlice";
 
 const MovieCard = ({ movie, size = "default", scrollLayout = false }) => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { myInterests = [] } = useSelector((state) => state.interest || {});
+
+  const isInterested =
+    Array.isArray(myInterests) &&
+    myInterests.some((item) => String(item.tmdbMovieId) === String(movie.id));
+
+  const handleInterestClick = (e) => {
+    e.stopPropagation(); // Prevent navigation
+    dispatch(toggleInterest({ movieId: movie.id, isInterested }));
+  };
 
   const sizeClasses = {
     small: "aspect-[2/3]",
@@ -74,6 +87,27 @@ const MovieCard = ({ movie, size = "default", scrollLayout = false }) => {
             {movie.badge}
           </div>
         )}
+
+        {/* Interest Button (Top Left) */}
+        <div
+          className="absolute top-2 left-2 sm:top-3 sm:left-3 z-20 cursor-pointer group/flame"
+          onClick={handleInterestClick}
+          title={isInterested ? "Remove Interest" : "I'm Interested"}
+        >
+          <div
+            className={`p-1.5 sm:p-2 rounded-full backdrop-blur-md shadow-lg transition-all duration-300 ${
+              isInterested
+                ? "bg-orange-500 text-white shadow-orange-500/50"
+                : "bg-black/40 text-gray-300 hover:bg-orange-500/20 hover:text-orange-400 border border-white/10"
+            }`}
+          >
+            <Flame
+              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-all duration-300 ${
+                isInterested ? "fill-current" : "group-hover/flame:scale-110"
+              }`}
+            />
+          </div>
+        </div>
 
         {/* Cinematic Glow Effect */}
         <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">

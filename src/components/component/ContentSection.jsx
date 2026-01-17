@@ -25,11 +25,11 @@ const ContentSection = ({
             {title}
           </h2>
         </div>
-        {showViewAll && (
+        {/* {showViewAll && (
           <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors hover:underline decoration-2 underline-offset-4">
             View All →
           </button>
-        )}
+        )} */}
       </div>
       <div className={layouts[layout]}>
         {movies.map((movie, index) => (

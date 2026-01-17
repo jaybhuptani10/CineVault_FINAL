@@ -18,17 +18,21 @@ import { fetchUserMovies } from "../../../store/userMovieSlice";
 import { fetchSearchRecommendations } from "../../../store/searchRecommendations.slice";
 import { fetchRecommendationsBecauseYouWatched } from "../../../store/recommendMovieSlice";
 import { fetchGenreBasedRecommendations } from "../../../store/genreBasedRecommendSlice";
+import {
+  fetchMostInterested,
+  fetchMyInterests,
+} from "../../../store/interestSlice";
 
 export default function Home() {
   const dispatch = useDispatch();
   const { moviesByEndpoint, loadingByEndpoint } = useSelector(
-    (state) => state.movies
+    (state) => state.movies,
   );
   const { movies: userMovies, loading: userMoviesLoading } = useSelector(
-    (state) => state.userMovies
+    (state) => state.userMovies,
   );
   const { recommendations, loading: recommendationsLoading } = useSelector(
-    (state) => state.searchRecommendations
+    (state) => state.searchRecommendations,
   );
   const {
     seed,
@@ -40,17 +44,22 @@ export default function Home() {
     recommendations: genreRecommendations,
     loading: genreLoading,
   } = useSelector((state) => state.genreBasedRecommend);
+  const { mostInterested: rawInterestData = [], loading: interestLoading } =
+    useSelector((state) => state.interest || {});
   const [timeFilter, setTimeFilter] = useState("This Month");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     dispatch(fetchMovies("popular"));
-    dispatch(fetchMovies("upcoming"));
+    dispatch(fetchMovies("now_playing"));
+    dispatch(fetchMovies({ endpoint: "upcoming", params: { region: "IN" } }));
     dispatch(fetchMovies("top_rated"));
     dispatch(fetchUserMovies());
     dispatch(fetchSearchRecommendations());
     dispatch(fetchRecommendationsBecauseYouWatched());
     dispatch(fetchGenreBasedRecommendations());
+    dispatch(fetchMostInterested());
+    dispatch(fetchMyInterests());
   }, [dispatch]);
 
   // Get data from Redux - Talk Of The Town
@@ -70,9 +79,31 @@ export default function Home() {
       badge: movie.vote_average >= 8 ? "HOT" : null,
     }));
 
-  // New Releases
-  const newReleases = (moviesByEndpoint["upcoming"] || [])
+  // New Releases (Now Playing)
+  const newReleases = (moviesByEndpoint["now_playing"] || [])
     .slice(0, 6)
+    .map((movie) => ({
+      id: movie.id,
+      title: movie.title,
+      subtitle: movie.release_date
+        ? new Date(movie.release_date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "Now Playing",
+      image: movie.poster_path
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : "https://via.placeholder.com/300x450?text=No+Image",
+      gradient: "from-cyan-900 to-blue-600",
+      rating: movie.vote_average ? movie.vote_average.toFixed(1) : "N/A",
+      badge: "NEW",
+    }));
+
+  // Upcoming Movies (India)
+  const upcomingMovies = (moviesByEndpoint["upcoming"] || [])
+    .filter((m) => new Date(m.release_date) > new Date()) // Ensure strictly future
+    .slice(0, 10)
     .map((movie) => ({
       id: movie.id,
       title: movie.title,
@@ -86,9 +117,9 @@ export default function Home() {
       image: movie.poster_path
         ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
         : "https://via.placeholder.com/300x450?text=No+Image",
-      gradient: "from-cyan-900 to-blue-600",
-      rating: movie.vote_average ? movie.vote_average.toFixed(1) : "N/A",
-      badge: "UPCOMING",
+      gradient: "from-pink-900 to-rose-600",
+      rating: "N/A",
+      badge: "SOON",
     }));
 
   // Recently Watched - formatted for ContentSection
@@ -96,7 +127,7 @@ export default function Home() {
     .filter((movie) => movie.status === "watched")
     .sort(
       (a, b) =>
-        new Date(b.watchedAt).getTime() - new Date(a.watchedAt).getTime()
+        new Date(b.watchedAt).getTime() - new Date(a.watchedAt).getTime(),
     ) // Sort by watchedAt descending
     .slice(0, 10)
     .map((movie) => ({
@@ -163,7 +194,9 @@ export default function Home() {
     }));
 
   // Genre-Based Recommendations
-  const genreRecommendationsFormatted = (genreRecommendations || [])
+  const genreRecommendationsFormatted = (
+    Array.isArray(genreRecommendations) ? genreRecommendations : []
+  )
     .slice(0, 10)
     .map((movie) => ({
       id: movie.movieId,
@@ -176,45 +209,28 @@ export default function Home() {
       badge: "GENRE BASED",
     }));
 
-  // Most Interested - Sidebar data
-  const mostInterested = [
-    {
-      rank: 1,
-      title: "Stranger Things",
-      date: "01 Jan, 2026",
-      status: "New Season",
-      interested: "8.7K",
-      image:
-        "https://images.unsplash.com/photo-1594908900066-3f47337549d8?w=100&h=150&fit=crop",
-    },
-    {
-      rank: 2,
-      title: "Jujutsu Kaisen: Execution",
-      date: "08 Jan, 2026",
-      status: "In Theatre",
-      interested: "4.4K",
-      image:
-        "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=100&h=150&fit=crop",
-    },
-    {
-      rank: 3,
-      title: "Jujutsu Kaisen",
-      date: "04 Jan, 2026",
-      status: "New Season",
-      interested: "1.5K",
-      image:
-        "https://images.unsplash.com/photo-1578632292335-df3abbb0d586?w=100&h=150&fit=crop",
-    },
-    {
-      rank: 4,
-      title: "Happy Adventures",
-      date: "15 Jan, 2026",
-      status: "New Movie",
-      interested: "1.2K",
-      image:
-        "https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?w=100&h=150&fit=crop",
-    },
-  ];
+  // Most Interested - Sidebar data from Redux
+  const formatCount = (num) => {
+    if (num >= 1000) return (num / 1000).toFixed(1) + "K";
+    return num.toString();
+  };
+
+  const mostInterested = rawInterestData.map((movie, index) => ({
+    rank: index + 1,
+    title: movie.title,
+    date: movie.release_date
+      ? new Date(movie.release_date).toLocaleDateString("en-US", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })
+      : "Coming Soon",
+    status: "Upcoming",
+    interested: formatCount(movie.interestCount || 0),
+    image: movie.poster_path
+      ? `https://image.tmdb.org/t/p/w200${movie.poster_path}`
+      : "https://via.placeholder.com/100x150?text=No+Image",
+  }));
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-black to-gray-950 text-white overflow-x-hidden">
@@ -233,9 +249,6 @@ export default function Home() {
                       Talk Of The Town
                     </h2>
                   </div>
-                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
-                    View All →
-                  </button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 px-4 sm:px-6 lg:px-0">
                   {Array(10)
@@ -267,9 +280,6 @@ export default function Home() {
                       Recently Watched
                     </h2>
                   </div>
-                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
-                    View All →
-                  </button>
                 </div>
                 <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
                   {Array(5)
@@ -301,9 +311,6 @@ export default function Home() {
                       Because You Watched
                     </h2>
                   </div>
-                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
-                    View All →
-                  </button>
                 </div>
                 <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
                   {Array(5)
@@ -337,9 +344,6 @@ export default function Home() {
                       Movies you may like
                     </h2>
                   </div>
-                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
-                    View All →
-                  </button>
                 </div>
                 <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
                   {Array(5)
@@ -371,9 +375,6 @@ export default function Home() {
                       Top Rated
                     </h2>
                   </div>
-                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
-                    View All →
-                  </button>
                 </div>
                 <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
                   {Array(5)
@@ -405,9 +406,6 @@ export default function Home() {
                       Recommended For You
                     </h2>
                   </div>
-                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
-                    View All →
-                  </button>
                 </div>
                 <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-4 sm:-mx-6 lg:-mx-0 px-4 sm:px-6 lg:px-0">
                   {Array(5)
@@ -430,7 +428,7 @@ export default function Home() {
             ) : null}
 
             {/* New Releases Section */}
-            {loadingByEndpoint["upcoming"] ? (
+            {loadingByEndpoint["now_playing"] ? (
               <div className="mb-8 sm:mb-10 lg:mb-12">
                 <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
                   <div className="flex items-center gap-2 sm:gap-3">
@@ -439,9 +437,6 @@ export default function Home() {
                       New Releases
                     </h2>
                   </div>
-                  <button className="text-purple-400 hover:text-purple-300 text-xs sm:text-sm font-semibold transition-colors">
-                    View All →
-                  </button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6 px-4 sm:px-6 lg:px-0">
                   {Array(6)
@@ -459,6 +454,37 @@ export default function Home() {
                 title="New Releases"
                 icon={Calendar}
                 movies={newReleases}
+                layout="featured"
+              />
+            )}
+
+            {/* Upcoming Movies Section */}
+            {loadingByEndpoint["upcoming"] ? (
+              <div className="mb-8 sm:mb-10 lg:mb-12">
+                <div className="flex items-center justify-between mb-4 sm:mb-6 px-4 sm:px-6 lg:px-0">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                      Coming Soon
+                    </h2>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6 px-4 sm:px-6 lg:px-0">
+                  {Array(6)
+                    .fill(0)
+                    .map((_, i) => (
+                      <div
+                        key={i}
+                        className="aspect-[2/3] bg-gray-800/50 rounded-xl animate-pulse"
+                      ></div>
+                    ))}
+                </div>
+              </div>
+            ) : (
+              <ContentSection
+                title="Coming Soon"
+                icon={Calendar}
+                movies={upcomingMovies}
                 layout="featured"
               />
             )}

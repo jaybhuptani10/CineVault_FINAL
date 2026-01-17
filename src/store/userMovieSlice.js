@@ -12,13 +12,13 @@ export const fetchUserMovies = createAsyncThunk(
       const res = await axios.get("/movies/mine", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      console.log("🟢 Fetched user movies:", res.data);
+
       return res.data; // IMPORTANT: verify this format
     } catch (error) {
       console.error("🔴 Error fetching user movies", error.response?.data);
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 const userMoviesSlice = createSlice({

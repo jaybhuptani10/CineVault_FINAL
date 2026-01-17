@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import ScrollToTop from "./components/ScrollToTop";
 
 import Navbar from "./components/Navbar/Navbar";
 import Movies from "./components/component/Movies";
@@ -30,7 +31,7 @@ axios.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 const App = () => {
@@ -44,6 +45,7 @@ const App = () => {
   }, [dispatch]);
   return (
     <BrowserRouter>
+      <ScrollToTop />
       {/* Navbar placed here so it renders on every route */}
       <Navbar />
       <main>

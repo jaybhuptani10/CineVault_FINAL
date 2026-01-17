@@ -27,7 +27,8 @@ const PublicListView = () => {
   const fetchPublicList = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`/lists/public/${listId}`);
+      const response = await axios.get(`/api/lists/public/${listId}`);
+      console.log(response.data);
       setList(response.data);
     } catch (err) {
       console.error("Error fetching public list:", err);

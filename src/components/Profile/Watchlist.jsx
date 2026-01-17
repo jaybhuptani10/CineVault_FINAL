@@ -93,7 +93,7 @@ const Watchlist = ({ watchlist = [] }) => {
                   : null);
               const title = item.title || item.movieTitle || "Untitled";
               const timeAgo = getTimeAgo(
-                item.timestamp || item.time || item.createdAt || item.addedAt
+                item.timestamp || item.time || item.createdAt || item.addedAt,
               );
 
               return (
@@ -149,12 +149,12 @@ const Watchlist = ({ watchlist = [] }) => {
           </div>
 
           {/* View All Button */}
-          <button className="w-full py-2.5 bg-gradient-to-r from-gray-700/50 to-gray-800/50 hover:from-gray-600/50 hover:to-gray-700/50 rounded-xl text-sm font-medium transition-all duration-300 border border-gray-600/50 hover:border-gray-500 hover:scale-[1.02] flex items-center justify-center gap-2">
+          {/* <button className="w-full py-2.5 bg-gradient-to-r from-gray-700/50 to-gray-800/50 hover:from-gray-600/50 hover:to-gray-700/50 rounded-xl text-sm font-medium transition-all duration-300 border border-gray-600/50 hover:border-gray-500 hover:scale-[1.02] flex items-center justify-center gap-2">
             View All
             {items.length > 4 && (
               <span className="text-xs opacity-70">({items.length})</span>
             )}
-          </button>
+          </button> */}
         </>
       )}
     </div>

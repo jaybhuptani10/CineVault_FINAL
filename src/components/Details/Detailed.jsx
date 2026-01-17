@@ -23,12 +23,12 @@ import {
   useGetMovieCreditsQuery,
   useGetMovieKeywordsQuery,
   useGetMovieRecommendationsQuery,
-  useGetMovieReviewsQuery,
   useGetMovieWatchProvidersQuery,
 } from "../../store/MovieDetailSlice";
 import Slider from "../component/Slider";
 import { submitReview, rateMovie } from "../../services/movieService";
 import MovieDetailsSkeleton from "./MovieDetailsSkeleton";
+import UserReviewsComponent from "./UserReviewsComponent";
 
 const MovieDetails = () => {
   const { id } = useParams();
@@ -40,8 +40,6 @@ const MovieDetails = () => {
     useGetMovieKeywordsQuery(id);
   const { data: recommendations, isLoading: isLoadingRecommendations } =
     useGetMovieRecommendationsQuery(id);
-  const { data: reviews, isLoading: isLoadingReviews } =
-    useGetMovieReviewsQuery(id);
   const { data: watchProviders, isLoading: isLoadingProviders } =
     useGetMovieWatchProvidersQuery(id);
   const [isInWatchlist, setIsInWatchlist] = useState(false);
@@ -49,9 +47,8 @@ const MovieDetails = () => {
   const [userRating, setUserRating] = useState("");
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [userReview, setUserReview] = useState("");
-  const [existingUserReview, setExistingUserReview] = useState(null);
+
   const [isEditingReview, setIsEditingReview] = useState(false);
-  const [visibleReviews, setVisibleReviews] = useState(3);
 
   const ratingOptions = [
     {
@@ -92,28 +89,31 @@ const MovieDetails = () => {
     },
   ];
 
+  const [refreshReviews, setRefreshReviews] = useState(0);
+
   const handleReviewSubmit = async () => {
     if (!userReview.trim()) return;
     try {
       console.log("clicking");
-      const ratingToSubmit = existingUserReview?.rating || userRating || null;
+      const ratingToSubmit = userRating || null;
 
       await submitReview(movieData.id, userReview, ratingToSubmit);
-      const updatedReview = {
-        ...(existingUserReview || {}),
-        snippet: userReview,
-        rating: ratingToSubmit,
-        timestamp: Date.now(),
-      };
-      console.log(updatedReview);
-      setExistingUserReview(updatedReview);
+
       setShowReviewModal(false);
       setIsEditingReview(false);
       setUserReview("");
+      setRefreshReviews((prev) => prev + 1);
     } catch (error) {
       console.error(error);
       alert("Error submitting review");
     }
+  };
+
+  const handleEditReview = (review, rating) => {
+    setUserReview(review);
+    setUserRating(rating);
+    setIsEditingReview(true);
+    setShowReviewModal(true);
   };
 
   const formatRuntime = (minutes) => {
@@ -136,7 +136,6 @@ const MovieDetails = () => {
     isLoadingCredits ||
     isLoadingKeywords ||
     isLoadingRecommendations ||
-    isLoadingReviews ||
     isLoadingProviders
   ) {
     return <MovieDetailsSkeleton />;
@@ -145,7 +144,6 @@ const MovieDetails = () => {
   const { cast = [], crew = [] } = credits || {};
   const director = crew.find((person) => person.job === "Director");
   const recommendedMovies = recommendations?.results || [];
-  const movieReviews = reviews?.results || [];
   const WatchProvidersIn = watchProviders?.results?.IN || {};
 
   return (
@@ -166,8 +164,6 @@ const MovieDetails = () => {
         userRating={userRating}
         setUserRating={setUserRating}
         id={id}
-        existingUserReview={existingUserReview}
-        setExistingUserReview={setExistingUserReview}
       />
 
       {/* Main Content */}
@@ -187,96 +183,48 @@ const MovieDetails = () => {
             </div>
           </div>
         </section>
+
         {/* Rating Section */}
-        <section className="pb-16">
+        <section className="mb-12">
           <div className="max-w-7xl mx-auto px-6 lg:px-12">
-            {existingUserReview ? (
-              <div>
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-2xl font-bold text-white">Your Review</h3>
-                  <button
-                    onClick={() => setShowReviewModal(true)}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-purple-600 hover:bg-purple-700 rounded-xl text-sm font-semibold transition-all duration-300 text-white"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    Edit Review
-                  </button>
-                </div>
-                <div className="bg-gray-900/50 rounded-xl p-6 border border-gray-800 max-w-3xl">
-                  {existingUserReview.rating && (
-                    <div className="flex items-center gap-1 mb-3">
-                      {Array.from({ length: existingUserReview.rating }).map(
-                        (_, i) => (
-                          <Star
-                            key={i}
-                            size={20}
-                            className="text-yellow-400 fill-yellow-400"
-                          />
-                        )
-                      )}
-                    </div>
-                  )}
-                  <p className="text-gray-300 text-base leading-relaxed mb-2">
-                    {existingUserReview.snippet}
-                  </p>
-                  {existingUserReview.timestamp && (
-                    <p className="text-gray-500 text-sm">
-                      {new Date(
-                        existingUserReview.timestamp
-                      ).toLocaleDateString()}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div>
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-2xl font-bold text-white">
-                    Rate this movie
-                  </h3>
-                  <button
-                    onClick={() => setShowReviewModal(true)}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-purple-600 hover:bg-purple-700 rounded-xl text-sm font-semibold transition-all duration-300 text-white"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    Review It
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl">
-                  {ratingOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      onClick={async () => {
-                        try {
-                          await rateMovie(movieData.id, option.value);
-                          setUserRating(option.value);
-                          setIsWatched(true);
-                          setIsInWatchlist(false);
-                          toast.success(`Rated ${option.label} ⭐`);
-                        } catch {
-                          toast.error("Failed to rate movie");
-                        }
-                      }}
-                      className={`flex flex-col items-center justify-center p-6 rounded-xl border-2 transition-all duration-300 ${
-                        userRating === option.value
-                          ? `bg-gradient-to-br ${option.color} border-white shadow-lg scale-105`
-                          : "bg-gray-900/50 border-gray-800 hover:border-gray-700 hover:bg-gray-800/80"
-                      }`}
-                    >
-                      <span className="text-4xl mb-3">{option.emoji}</span>
-                      <span className="font-semibold text-white text-base mb-1">
-                        {option.label}
-                      </span>
-                      <span className="text-xs text-gray-400 text-center">
-                        {option.description}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <h3 className="text-2xl font-bold text-white mb-6">
+              {userRating ? "Your Rating" : "Rate this movie"}
+            </h3>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl">
+              {ratingOptions.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={async () => {
+                    try {
+                      await rateMovie(movieData.id, option.value);
+                      setUserRating(option.value);
+                      setRefreshReviews((prev) => prev + 1);
+                      setIsWatched(true);
+                      setIsInWatchlist(false);
+                      toast.success(`Rated ${option.label} ⭐`);
+                    } catch {
+                      toast.error("Failed to rate movie");
+                    }
+                  }}
+                  className={`flex flex-col items-center justify-center p-6 rounded-xl border-2 transition-all duration-300 ${
+                    userRating === option.value
+                      ? `bg-gradient-to-br ${option.color} border-white shadow-lg scale-105`
+                      : "bg-gray-900/50 border-gray-800 hover:border-gray-700 hover:bg-gray-800/80"
+                  }`}
+                >
+                  <span className="text-4xl mb-3">{option.emoji}</span>
+                  <span className="font-semibold text-white text-base mb-1">
+                    {option.label}
+                  </span>
+                  <span className="text-xs text-gray-400 text-center">
+                    {option.description}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </section>
+
         {/* Movie Details - Top Section */}
         <section className="py-16 border-t border-gray-900">
           <div className="max-w-7xl mx-auto px-6 lg:px-12">
@@ -317,7 +265,7 @@ const MovieDetails = () => {
                         month: "long",
                         day: "numeric",
                         year: "numeric",
-                      }
+                      },
                     )}
                   </p>
                 </div>
@@ -537,78 +485,45 @@ const MovieDetails = () => {
             </div>
           </section>
         )}
-        {/* Reviews Section */}
-        {movieReviews.length > 0 && (
-          <section className="py-16 border-t border-gray-900">
-            <div className="max-w-7xl mx-auto px-6 lg:px-12">
-              <div className="flex items-center justify-between mb-8">
-                <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-                  <Star className="w-7 h-7 text-yellow-400 fill-yellow-400" />
-                  User Reviews
-                </h2>
-                <span className="text-xs uppercase tracking-wider text-gray-500 bg-gray-900/50 px-4 py-2 rounded-full border border-gray-800">
-                  {movieReviews.length} Reviews
-                </span>
-              </div>
-
-              <div className="space-y-6">
-                {movieReviews.slice(0, visibleReviews).map((review, index) => (
-                  <div
-                    key={index}
-                    className="relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-gray-900/80 to-gray-900/40 border border-gray-800 hover:border-gray-700 transition-all"
-                  >
-                    <div className="flex items-start gap-4 mb-4">
-                      <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-600 rounded-full flex items-center justify-center flex-shrink-0">
-                        <span className="font-bold text-lg">
-                          {review.author.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="font-bold text-white mb-2">
-                          {review.author}
-                        </h3>
-                        <div className="flex items-center gap-3">
-                          {review.author_details?.rating && (
-                            <div className="flex items-center gap-1">
-                              {[...Array(5)].map((_, i) => (
-                                <Star
-                                  key={i}
-                                  className={`w-4 h-4 ${
-                                    i <
-                                    Math.floor(review.author_details.rating / 2)
-                                      ? "text-yellow-400 fill-current"
-                                      : "text-gray-700"
-                                  }`}
-                                />
-                              ))}
-                            </div>
-                          )}
-                          <span className="text-xs text-gray-500">
-                            {new Date(review.created_at).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <p className="text-gray-300 leading-relaxed text-sm">
-                      {review.content}
-                    </p>
+        {/* User Reviews Section */}
+        <section className="py-16 border-t border-gray-900">
+          <div className="max-w-7xl mx-auto px-6 lg:px-12">
+            <div className="flex items-center justify-between mb-10">
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-orange-600 rounded-2xl blur-xl opacity-50"></div>
+                  <div className="relative bg-gradient-to-r from-red-600 to-orange-600 p-3 rounded-2xl">
+                    <Edit3 className="w-6 h-6 text-white" />
                   </div>
-                ))}
-              </div>
-
-              {visibleReviews < movieReviews.length && (
-                <div className="text-center mt-8">
-                  <button
-                    onClick={() => setVisibleReviews((prev) => prev + 3)}
-                    className="px-8 py-3.5 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-xl font-semibold transition-all duration-300 shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 hover:scale-105"
-                  >
-                    Load More Reviews
-                  </button>
                 </div>
-              )}
+                <div>
+                  <h2 className="text-3xl font-bold bg-gradient-to-r from-white via-red-200 to-orange-200 bg-clip-text text-transparent">
+                    Community Reviews
+                  </h2>
+                  <p className="text-gray-400 text-sm mt-1">
+                    What our users are saying
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowReviewModal(true)}
+                className="group relative px-6 py-3 bg-gradient-to-r from-red-600 to-orange-600 rounded-xl font-semibold transition-all duration-300 hover:shadow-lg hover:shadow-red-500/50 hover:scale-105 overflow-hidden"
+              >
+                <div className="absolute inset-0 bg-gradient-to-r from-orange-600 to-red-600 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <span className="relative flex items-center gap-2">
+                  <Edit3 className="w-4 h-4" />
+                  Write Review
+                </span>
+              </button>
             </div>
-          </section>
-        )}
+
+            <UserReviewsComponent
+              movieId={id}
+              refreshTrigger={refreshReviews}
+              onEdit={handleEditReview}
+            />
+          </div>
+        </section>
       </div>
 
       {/* Review Modal */}
@@ -617,9 +532,7 @@ const MovieDetails = () => {
           <div className="bg-gradient-to-br from-gray-900 to-black border border-white/20 rounded-2xl p-6 w-full max-w-2xl">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold">
-                {existingUserReview && !isEditingReview
-                  ? "Your Review"
-                  : "Write a Review"}
+                {isEditingReview ? "Edit Review" : "Write a Review"}
               </h2>
               <button
                 onClick={() => {
@@ -632,87 +545,76 @@ const MovieDetails = () => {
               </button>
             </div>
 
-            {existingUserReview && !isEditingReview ? (
-              <>
-                <div className="bg-white/5 rounded-lg p-4 border border-white/10 mb-6">
-                  <div className="flex items-center gap-2 mb-2">
-                    {existingUserReview.rating && (
-                      <div className="flex items-center gap-1">
-                        {Array.from({ length: existingUserReview.rating }).map(
-                          (_, i) => (
-                            <Star
-                              key={i}
-                              size={16}
-                              className="text-yellow-400 fill-current"
-                            />
-                          )
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-gray-200 text-sm leading-relaxed mb-2">
-                    {existingUserReview.snippet}
-                  </p>
-                  {existingUserReview.timestamp && (
-                    <p className="text-gray-400 text-xs">
-                      {new Date(
-                        existingUserReview.timestamp
-                      ).toLocaleDateString()}
-                    </p>
-                  )}
-                </div>
-                <div className="flex gap-3">
+            {/* Rating Selection */}
+            <div className="mb-6">
+              <label className="block font-semibold mb-4 text-white">
+                Rate this movie
+              </label>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {ratingOptions.map((option) => (
                   <button
-                    onClick={() => {
-                      setIsEditingReview(true);
-                      setUserReview(existingUserReview.snippet);
-                    }}
-                    className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 rounded-lg font-semibold transition-all"
+                    key={option.value}
+                    type="button"
+                    onClick={() => setUserRating(option.value)}
+                    className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all duration-300 ${
+                      userRating === option.value
+                        ? `bg-gradient-to-br ${option.color} border-white shadow-lg scale-105`
+                        : "bg-white/5 border-white/10 hover:border-white/30 hover:bg-white/10"
+                    }`}
                   >
-                    Edit Review
+                    <span className="text-3xl mb-2">{option.emoji}</span>
+                    <span
+                      className={`font-semibold text-sm ${
+                        userRating === option.value
+                          ? "text-white"
+                          : "text-gray-300"
+                      }`}
+                    >
+                      {option.label}
+                    </span>
                   </button>
-                  <button
-                    onClick={() => setShowReviewModal(false)}
-                    className="flex-1 px-6 py-3 bg-white/10 hover:bg-white/20 rounded-lg font-semibold transition-all"
-                  >
-                    Close
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="mb-6">
-                  <label className="block font-semibold mb-3">
-                    Your Review
-                  </label>
-                  <textarea
-                    value={userReview}
-                    onChange={(e) => setUserReview(e.target.value)}
-                    placeholder="Share your thoughts about this movie..."
-                    className="w-full h-32 bg-white/5 border border-white/20 rounded-lg p-4 text-white placeholder-gray-400 focus:border-blue-500 focus:outline-none resize-none"
-                  />
-                </div>
+                ))}
+              </div>
+              {!userRating && (
+                <p className="text-yellow-400 text-sm mt-2">
+                  ⚠️ Please select a rating before submitting
+                </p>
+              )}
+            </div>
 
-                <div className="flex gap-3">
-                  <button
-                    onClick={handleReviewSubmit}
-                    disabled={!userReview.trim()}
-                    className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 disabled:from-gray-600 disabled:to-gray-700 disabled:cursor-not-allowed px-6 py-3 rounded-lg font-semibold transition-all"
-                  >
-                    {isEditingReview ? "Update Review" : "Submit Review"}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowReviewModal(false);
-                      setIsEditingReview(false);
-                    }}
-                    className="px-6 py-3 bg-white/10 hover:bg-white/20 rounded-lg font-semibold transition-all"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </>
-            )}
+            {/* Review Text */}
+            <div className="mb-6">
+              <label className="block font-semibold mb-3 text-white">
+                Your Review
+              </label>
+              <textarea
+                value={userReview}
+                onChange={(e) => setUserReview(e.target.value)}
+                placeholder="Share your thoughts about this movie..."
+                className="w-full h-32 bg-white/5 border border-white/20 rounded-lg p-4 text-white placeholder-gray-400 focus:border-purple-500 focus:outline-none resize-none"
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={handleReviewSubmit}
+                disabled={!userReview.trim() || !userRating}
+                className="flex-1 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 disabled:from-gray-600 disabled:to-gray-700 disabled:cursor-not-allowed px-6 py-3 rounded-lg font-semibold transition-all"
+              >
+                {isEditingReview ? "Update Review" : "Submit Review"}
+              </button>
+              <button
+                onClick={() => {
+                  setShowReviewModal(false);
+                  setIsEditingReview(false);
+                  setUserReview("");
+                  setUserRating("");
+                }}
+                className="px-6 py-3 bg-white/10 hover:bg-white/20 rounded-lg font-semibold transition-all"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}

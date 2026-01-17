@@ -94,32 +94,42 @@ const Header = ({ user, setShowEditModal, setShowShareModal, stats }) => {
 
               {/* Stats Grid - Horizontal */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                {stats.map((stat, idx) => (
-                  <div key={idx} className="group relative overflow-hidden">
-                    {/* Card Background */}
-                    <div className="relative bg-gradient-to-br from-white/5 to-white/[0.02] backdrop-blur-sm rounded-2xl p-5 border border-white/10 hover:border-red-600/30 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-red-600/20">
-                      {/* Shimmer Effect on Hover */}
-                      <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/5 to-transparent"></div>
+                {stats.map((stat, idx) => {
+                  const StatWrapper = stat.clickable ? "button" : "div";
+                  return (
+                    <StatWrapper
+                      key={idx}
+                      onClick={stat.onClick}
+                      className={`group relative overflow-hidden ${
+                        stat.clickable ? "cursor-pointer" : ""
+                      }`}
+                      type={stat.clickable ? "button" : undefined}
+                    >
+                      {/* Card Background */}
+                      <div className="relative bg-gradient-to-br from-white/5 to-white/[0.02] backdrop-blur-sm rounded-2xl p-5 border border-white/10 hover:border-red-600/30 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-red-600/20">
+                        {/* Shimmer Effect on Hover */}
+                        <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/5 to-transparent"></div>
 
-                      {/* Icon */}
-                      <div className="flex justify-center md:justify-start mb-3">
-                        <div className="p-2.5 bg-gradient-to-r from-red-600 to-rose-600 rounded-xl shadow-lg group-hover:shadow-red-600/50 transition-shadow duration-300">
-                          <stat.icon size={20} className="text-white" />
+                        {/* Icon */}
+                        <div className="flex justify-center md:justify-start mb-3">
+                          <div className="p-2.5 bg-gradient-to-r from-red-600 to-rose-600 rounded-xl shadow-lg group-hover:shadow-red-600/50 transition-shadow duration-300">
+                            <stat.icon size={20} className="text-white" />
+                          </div>
+                        </div>
+
+                        {/* Value */}
+                        <div className="text-3xl font-bold text-white font-cinzel mb-1 group-hover:text-red-400 transition-colors duration-300">
+                          {stat.value}
+                        </div>
+
+                        {/* Label */}
+                        <div className="text-xs text-gray-400 font-montserrat uppercase tracking-wider">
+                          {stat.label}
                         </div>
                       </div>
-
-                      {/* Value */}
-                      <div className="text-3xl font-bold text-white font-cinzel mb-1 group-hover:text-red-400 transition-colors duration-300">
-                        {stat.value}
-                      </div>
-
-                      {/* Label */}
-                      <div className="text-xs text-gray-400 font-montserrat uppercase tracking-wider">
-                        {stat.label}
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                    </StatWrapper>
+                  );
+                })}
               </div>
 
               {/* Location and Interests Row */}

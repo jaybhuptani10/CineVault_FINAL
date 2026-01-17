@@ -1,217 +1,136 @@
 import React from "react";
-import { Star, TrendingUp, Film, Eye, Plus, Clock } from "lucide-react";
+import { Star, Film } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const RecentActivity = ({ recentActivity = [] }) => {
-  // Get icon and color based on activity type
-  const getActivityStyle = (type) => {
-    const styles = {
-      MOVIE_WATCHED: {
-        icon: Eye,
-        gradient: "from-purple-600 to-pink-600",
-        text: "Watched",
-        bgColor: "bg-purple-500/10",
-        borderColor: "border-purple-500/20",
-        iconBg: "bg-purple-500/15",
-      },
-      MOVIE_ADDED_WATCHLIST: {
-        icon: Plus,
-        gradient: "from-blue-600 to-cyan-600",
-        text: "Added to watchlist",
-        bgColor: "bg-blue-500/10",
-        borderColor: "border-blue-500/20",
-        iconBg: "bg-blue-500/15",
-      },
-      MOVIE_RATED: {
-        icon: Star,
-        gradient: "from-yellow-600 to-orange-600",
-        text: "Rated",
-        bgColor: "bg-yellow-500/10",
-        borderColor: "border-yellow-500/20",
-        iconBg: "bg-yellow-500/15",
-      },
-      MOVIE_REVIEWED: {
-        icon: Film,
-        gradient: "from-green-600 to-emerald-600",
-        text: "Reviewed",
-        bgColor: "bg-green-500/10",
-        borderColor: "border-green-500/20",
-        iconBg: "bg-green-500/15",
-      },
-    };
-    return styles[type] || styles.MOVIE_WATCHED;
-  };
-
-  // Format timestamp to relative time
-  const getTimeAgo = (timestamp) => {
-    const now = new Date();
-    const activityDate = new Date(timestamp);
-    const seconds = Math.floor((now - activityDate) / 1000);
-
-    const intervals = {
-      year: 31536000,
-      month: 2592000,
-      week: 604800,
-      day: 86400,
-      hour: 3600,
-      minute: 60,
-    };
-
-    for (const [unit, secondsInUnit] of Object.entries(intervals)) {
-      const interval = Math.floor(seconds / secondsInUnit);
-      if (interval >= 1) {
-        return `${interval} ${unit}${interval > 1 ? "s" : ""} ago`;
-      }
-    }
-    return "just now";
-  };
-
-  // Format full date
-  const formatDate = (timestamp) => {
-    return new Date(timestamp).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const navigate = useNavigate();
 
   if (recentActivity.length === 0) {
     return (
-      <div className="bg-gray-900/50 backdrop-blur-sm rounded-2xl p-8 border border-gray-800/50">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-8 pb-6 border-b border-gray-800/50">
-          <div className="p-2.5 bg-blue-500/10 rounded-xl border border-blue-500/20">
-            <TrendingUp size={24} className="text-blue-400" />
-          </div>
-          <div>
-            <h2 className="text-2xl font-cinzel font-bold text-white">
-              Recent Activity
-            </h2>
-            <p className="text-sm text-gray-500 font-montserrat mt-0.5">
-              No activity yet
-            </p>
-          </div>
-        </div>
-
-        {/* Empty State */}
-        <div className="flex flex-col items-center justify-center py-12 px-4">
-          <div className="p-6 bg-gray-800/30 rounded-2xl border border-gray-800/50 mb-4">
-            <TrendingUp size={48} className="text-gray-600" />
-          </div>
-          <h3 className="text-xl font-cinzel font-semibold text-gray-400 mb-2">
-            No Activity Yet
-          </h3>
-          <p className="text-gray-500 font-montserrat text-center max-w-md text-sm">
-            Start watching movies, adding reviews, and rating films to see your
-            activity here.
-          </p>
-        </div>
+      <div className="bg-[#1a1a1a] rounded-2xl border border-gray-800 p-16 text-center">
+        <Star className="w-16 h-16 text-gray-600 mx-auto mb-4" />
+        <p className="text-gray-400 text-lg font-medium cursor-default">
+          No reviews yet
+        </p>
+        <p className="text-gray-500 text-sm mt-2 cursor-default">
+          Start reviewing movies to see them here
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="bg-gray-900/50 backdrop-blur-sm rounded-2xl p-8 border border-gray-800/50">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-800/50">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-blue-500/10 rounded-xl border border-blue-500/20">
-            <TrendingUp size={24} className="text-blue-400" />
-          </div>
-          <div>
-            <h2 className="text-2xl font-cinzel font-bold text-white">
-              Recent Activity
-            </h2>
-            <p className="text-sm text-gray-500 font-montserrat mt-0.5">
-              Last {recentActivity.length}{" "}
-              {recentActivity.length === 1 ? "activity" : "activities"}
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-4">
+      {recentActivity.map((activity, idx) => {
+        // Handle different activity data structures
+        const movieData =
+          activity.details || activity.movie || activity.movieDetails || {};
+        const movieId = movieData.movieId || movieData.id || activity.movieId;
+        const poster =
+          movieData.poster ||
+          movieData.poster_path ||
+          (movieData.poster_path
+            ? `https://image.tmdb.org/t/p/w500${movieData.poster_path}`
+            : null);
+        const title =
+          movieData.title ||
+          movieData.name ||
+          activity.movieTitle ||
+          movieData.movieTitle ||
+          "Movie";
+        const action = activity.action || activity.type || "Activity";
 
-      {/* Activity List */}
-      <div className="space-y-3">
-        {recentActivity.slice(0, 5).map((activity, idx) => {
-          const style = getActivityStyle(activity.activityType);
-          const Icon = style.icon;
-
-          // Debug: log activity structure
-          if (idx === 0) console.log("🎬 Activity data structure:", activity);
-
-          // Try multiple possible field names for movie title
-          const movieTitle =
-            activity.movieTitle ||
-            activity.title ||
-            activity.details?.title ||
-            activity.movie?.title ||
-            "Unknown Movie";
-
-          return (
-            <div
-              key={activity.activityId || idx}
-              className="group relative bg-gray-800/30 hover:bg-gray-800/50 rounded-xl p-4 border border-gray-800/50 hover:border-gray-700/50 transition-all duration-300"
-            >
-              <div className="flex items-start gap-4">
-                {/* Icon */}
+        return (
+          <div
+            key={idx}
+            className="bg-[#1a1a1a] rounded-2xl border border-gray-800 p-4 hover:border-gray-700 transition-all"
+          >
+            <div className="flex gap-4">
+              {poster && (
                 <div
-                  className={`flex-shrink-0 p-3 ${style.iconBg} rounded-lg border ${style.borderColor}`}
+                  onClick={() => navigate(`/details/${movieId}`)}
+                  className="flex-shrink-0 cursor-pointer"
                 >
-                  <Icon size={20} className="text-white" />
+                  <img
+                    src={poster}
+                    alt={title}
+                    className="w-20 h-30 object-cover rounded-lg hover:scale-105 transition-transform"
+                    onError={(e) => {
+                      e.target.style.display = "none";
+                    }}
+                  />
                 </div>
-
-                {/* Content */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-4 mb-2">
-                    <h3 className="font-semibold text-base text-white font-cinzel line-clamp-1">
-                      {movieTitle}
-                    </h3>
-                    <div className="flex items-center gap-1.5 text-xs text-gray-500 font-montserrat flex-shrink-0">
-                      <Clock size={12} />
-                      <span>{getTimeAgo(activity.timestamp)}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <span
-                      className={`text-sm font-medium bg-gradient-to-r ${style.gradient} bg-clip-text text-transparent font-montserrat`}
-                    >
-                      {style.text}
-                    </span>
-
-                    {activity.rating && (
-                      <div className="flex items-center gap-1 px-2 py-0.5 bg-yellow-500/10 rounded-md border border-yellow-500/20">
-                        <Star
-                          size={12}
-                          className="text-yellow-500"
-                          fill="currentColor"
-                        />
-                        <span className="text-xs font-semibold text-yellow-500 font-montserrat">
-                          {activity.rating}
-                        </span>
-                      </div>
-                    )}
-
-                    <span className="text-xs text-gray-600 font-montserrat">
-                      {formatDate(activity.timestamp)}
-                    </span>
-                  </div>
+              )}
+              <div className="flex-1">
+                <h3
+                  onClick={() => navigate(`/details/${movieId}`)}
+                  className="text-lg font-bold mb-1 hover:text-purple-400 cursor-pointer transition-colors"
+                >
+                  {title}
+                </h3>
+                <p className="text-sm text-gray-400 mb-2 cursor-default">
+                  {action === "MOVIE_WATCHED"
+                    ? "Watched"
+                    : action === "MOVIE_FAVOURITED"
+                    ? "Added to Favorites"
+                    : action === "MOVIE_REVIEWED"
+                    ? "Reviewed"
+                    : action === "MOVIE_RATED"
+                    ? "Rated"
+                    : action}
+                </p>
+                {(activity.review ||
+                  activity.details?.review ||
+                  activity.details?.reviewSnippet) && (
+                  <p className="text-gray-300 text-sm mb-3 cursor-default">
+                    {activity.review ||
+                      activity.details?.review ||
+                      activity.details?.reviewSnippet}
+                  </p>
+                )}
+                {(activity.rating || activity.details?.rating) && (
+                  <span
+                    className={`inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2 cursor-default ${
+                      (activity.rating || activity.details?.rating) ===
+                      "perfection"
+                        ? "bg-purple-600 text-white"
+                        : (activity.rating || activity.details?.rating) ===
+                          "go-for-it"
+                        ? "bg-green-600 text-white"
+                        : (activity.rating || activity.details?.rating) ===
+                            "time-pass" ||
+                          (activity.rating || activity.details?.rating) ===
+                            "timepass"
+                        ? "bg-yellow-600 text-white"
+                        : "bg-red-600 text-white"
+                    }`}
+                  >
+                    {(activity.rating || activity.details?.rating) ===
+                    "perfection"
+                      ? "Perfection"
+                      : (activity.rating || activity.details?.rating) ===
+                        "go-for-it"
+                      ? "Go For It"
+                      : (activity.rating || activity.details?.rating) ===
+                          "time-pass" ||
+                        (activity.rating || activity.details?.rating) ===
+                          "timepass"
+                      ? "Timepass"
+                      : "Skip"}
+                  </span>
+                )}
+                <div className="flex items-center gap-4 text-gray-400 text-sm cursor-default">
+                  <span>
+                    {new Date(
+                      activity.timestamp || activity.createdAt || Date.now()
+                    ).toLocaleDateString()}
+                  </span>
                 </div>
               </div>
             </div>
-          );
-        })}
-      </div>
-
-      {/* View All Button */}
-      {recentActivity.length > 5 && (
-        <div className="mt-6 pt-6 border-t border-gray-800/50">
-          <button className="w-full py-2.5 text-sm font-medium text-gray-400 hover:text-white font-montserrat transition-colors duration-300">
-            View All Activity →
-          </button>
-        </div>
-      )}
+          </div>
+        );
+      })}
     </div>
   );
 };

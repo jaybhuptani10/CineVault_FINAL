@@ -11,7 +11,7 @@ export const fetchRecommendationsBecauseYouWatched = createAsyncThunk(
     try {
       // First, get the seed movie from backend
       const seedResponse = await api.get(
-        "/api/recommendations/because-you-watched"
+        "/api/recommendations/because-you-watched",
       );
       const seed = seedResponse.data.seed;
 
@@ -24,7 +24,7 @@ export const fetchRecommendationsBecauseYouWatched = createAsyncThunk(
       if (!TMDB_V3_KEY) {
         return rejectWithValue("TMDB v3 API key missing");
       }
-      console.log(seed);
+
       const recommendationsResponse = await axios.get(
         `https://api.themoviedb.org/3/movie/${seed.movieId}/recommendations`,
         {
@@ -33,10 +33,9 @@ export const fetchRecommendationsBecauseYouWatched = createAsyncThunk(
             language: "en-US",
             page: 1,
           },
-        }
+        },
       );
-      console.log("Recommendations Response:", recommendationsResponse.data);
-
+      console.log(recommendationsResponse.data.results);
       return {
         seed,
         recommendations: recommendationsResponse.data.results,
@@ -44,7 +43,7 @@ export const fetchRecommendationsBecauseYouWatched = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 const recommendMovieSlice = createSlice({
@@ -68,14 +67,14 @@ const recommendMovieSlice = createSlice({
           state.loading = false;
           state.seed = action.payload.seed;
           state.recommendations = action.payload.recommendations;
-        }
+        },
       )
       .addCase(
         fetchRecommendationsBecauseYouWatched.rejected,
         (state, action) => {
           state.loading = false;
           state.error = action.payload;
-        }
+        },
       );
   },
 });

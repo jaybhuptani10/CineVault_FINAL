@@ -28,6 +28,9 @@ const genreBasedRecommendSlice = createSlice({
   },
 });
 
+import axios from "axios";
+const TMDB_V3_KEY = import.meta.env.VITE_TMDB_API_KEY;
+
 // Async thunk to fetch genre-based recommendations
 export const fetchGenreBasedRecommendations = createAsyncThunk(
   "genreBasedRecommend/fetchGenreBasedRecommendations",
@@ -35,7 +38,7 @@ export const fetchGenreBasedRecommendations = createAsyncThunk(
     try {
       // First, get the seed movie from backend
       const seedResponse = await api.get(
-        "/api/recommendations/because-you-watched"
+        "/api/recommendations/because-you-watched",
       );
       const seed = seedResponse.data.seed;
 
@@ -43,15 +46,30 @@ export const fetchGenreBasedRecommendations = createAsyncThunk(
         return rejectWithValue("Invalid seed data from backend");
       }
 
-      // Then, fetch genre-based recommendations from backend
-      const recommendationsResponse = await api.get(
-        `/api/recommendations/genre-based/${seed.movieId}`
+      // Then, fetch genre-based recommendations from TMDB directly
+      if (!TMDB_V3_KEY) {
+        return rejectWithValue("TMDB API Key missing");
+      }
+
+      const tmdbResponse = await axios.get(
+        `https://api.themoviedb.org/3/movie/${seed.movieId}/recommendations`,
+        {
+          params: {
+            api_key: TMDB_V3_KEY,
+            language: "en-US",
+            page: 1,
+          },
+        },
       );
-      const recommendations =
-        recommendationsResponse.data.movies ||
-        recommendationsResponse.data.recommendations ||
-        recommendationsResponse.data ||
-        [];
+
+      // Map to match the schema expected by Home.jsx (movieId vs id)
+      const recommendations = tmdbResponse.data.results.map((movie) => ({
+        movieId: movie.id,
+        title: movie.title,
+        poster: `https://image.tmdb.org/t/p/w500${movie.poster_path}`,
+        releaseYear: movie.release_date?.split("-")[0],
+        voteAverage: movie.vote_average,
+      }));
 
       return {
         seed,
@@ -60,7 +78,7 @@ export const fetchGenreBasedRecommendations = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 export default genreBasedRecommendSlice.reducer;

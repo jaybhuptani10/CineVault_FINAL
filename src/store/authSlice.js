@@ -30,13 +30,12 @@ export const fetchUserProfile = createAsyncThunk(
       const response = await axios.get(`/user/${userId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      console.log("Fetched user profile:", response.data);
 
       return response.data;
     } catch (err) {
       return rejectWithValue(err.response?.data?.error || err.message);
     }
-  }
+  },
 );
 
 const authSlice = createSlice({
