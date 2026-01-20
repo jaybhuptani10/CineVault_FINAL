@@ -1,5 +1,5 @@
 import React from "react";
-import PixelTransition from "../component/PixelTransition";
+import PixelTransition from "../UI/PixelTransition";
 
 const Features = () => {
   const features = [

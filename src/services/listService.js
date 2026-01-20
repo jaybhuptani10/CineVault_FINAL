@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URL = "http://localhost:8000/api";
+const API_URL = `${import.meta.env.VITE_BACKEND_URL}/api`;
 
 // Create a new list
 export const createList = async (name, description, isPrivate) => {
@@ -14,7 +14,7 @@ export const createList = async (name, description, isPrivate) => {
     },
     {
       headers: { Authorization: `Bearer ${token}` },
-    }
+    },
   );
   return response.data;
 };
@@ -46,7 +46,7 @@ export const addMovieToList = async (listId, movieData) => {
     movieData,
     {
       headers: { Authorization: `Bearer ${token}` },
-    }
+    },
   );
   return response.data;
 };
@@ -58,7 +58,7 @@ export const removeMovieFromList = async (listId, movieId) => {
     `${API_URL}/lists/${listId}/movies/${movieId}`,
     {
       headers: { Authorization: `Bearer ${token}` },
-    }
+    },
   );
   return response.data;
 };
@@ -78,7 +78,7 @@ export const updateList = async (
   name,
   description,
   isPrivate,
-  coverImage
+  coverImage,
 ) => {
   const token = localStorage.getItem("token");
   const response = await axios.patch(
@@ -91,7 +91,7 @@ export const updateList = async (
     },
     {
       headers: { Authorization: `Bearer ${token}` },
-    }
+    },
   );
   return response.data;
 };

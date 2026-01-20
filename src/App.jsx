@@ -3,15 +3,15 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import ScrollToTop from "./components/ScrollToTop";
 
 import Navbar from "./components/Navbar/Navbar";
-import Movies from "./components/component/Movies";
+import Movies from "./pages/Movies";
 import Detailed from "./components/Details/Detailed";
 import Profile from "./components/Profile/Profile";
 import axios from "axios";
 import Auth from "./components/auth/Auth";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchUserProfile } from "./store/authSlice";
-import LandingPage from "./components/LandindPage";
-import Home from "./components/Home Page comp/Home/Home";
+import LandingPage from "./pages/LandingPage";
+import Home from "./components/Home/Home";
 import ListDetails from "./components/Profile/ListDetails";
 import Social from "./pages/Social";
 import UserProfile from "./pages/UserProfile";

@@ -25,7 +25,7 @@ import {
   useGetMovieRecommendationsQuery,
   useGetMovieWatchProvidersQuery,
 } from "../../store/MovieDetailSlice";
-import Slider from "../component/Slider";
+import Slider from "../UI/Slider";
 import { submitReview, rateMovie } from "../../services/movieService";
 import MovieDetailsSkeleton from "./MovieDetailsSkeleton";
 import UserReviewsComponent from "./UserReviewsComponent";

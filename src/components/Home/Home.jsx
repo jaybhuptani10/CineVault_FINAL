@@ -10,18 +10,18 @@ import {
   Clock,
   Calendar,
 } from "lucide-react";
-import ContentSection from "../../component/ContentSection";
-import InterestCard from "../../component/InterestCard";
+import ContentSection from "../UI/ContentSection";
+import InterestCard from "../UI/InterestCard";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchMovies } from "../../../store/moviesSlice";
-import { fetchUserMovies } from "../../../store/userMovieSlice";
-import { fetchSearchRecommendations } from "../../../store/searchRecommendations.slice";
-import { fetchRecommendationsBecauseYouWatched } from "../../../store/recommendMovieSlice";
-import { fetchGenreBasedRecommendations } from "../../../store/genreBasedRecommendSlice";
+import { fetchMovies } from "../../store/moviesSlice";
+import { fetchUserMovies } from "../../store/userMovieSlice";
+import { fetchSearchRecommendations } from "../../store/searchRecommendations.slice";
+import { fetchRecommendationsBecauseYouWatched } from "../../store/recommendMovieSlice";
+import { fetchGenreBasedRecommendations } from "../../store/genreBasedRecommendSlice";
 import {
   fetchMostInterested,
   fetchMyInterests,
-} from "../../../store/interestSlice";
+} from "../../store/interestSlice";
 
 export default function Home() {
   const dispatch = useDispatch();

@@ -43,6 +43,18 @@ export const tmdbApi = createApi({
     getMovieWatchProviders: builder.query({
       query: (movie_id) => `movie/${movie_id}/watch/providers`,
     }),
+    getPopularMovies: builder.query({
+      query: (page = 1) => `movie/popular?language=en-US&page=${page}`,
+    }),
+    getNowPlayingMovies: builder.query({
+      query: (page = 1) => `movie/now_playing?language=en-US&page=${page}`,
+    }),
+    getUpcomingMovies: builder.query({
+      query: (page = 1) => `movie/upcoming?language=en-US&page=${page}`,
+    }),
+    getTopRatedMovies: builder.query({
+      query: (page = 1) => `movie/top_rated?language=en-US&page=${page}`,
+    }),
   }),
 });
 
@@ -56,4 +68,8 @@ export const {
   useGetMovieSimilarQuery,
   useGetMovieVideosQuery,
   useGetMovieWatchProvidersQuery,
+  useGetPopularMoviesQuery,
+  useGetNowPlayingMoviesQuery,
+  useGetUpcomingMoviesQuery,
+  useGetTopRatedMoviesQuery,
 } = tmdbApi;

@@ -19,7 +19,7 @@ import {
 } from "../../services/movieService";
 import { toast } from "react-toastify";
 import Interests from "./Interests";
-import SaveToListModal from "../component/SaveToListModal";
+import SaveToListModal from "../UI/SaveToListModal";
 import { fetchUserLists } from "../../store/listsSlice";
 
 const Hero = ({

@@ -19,7 +19,7 @@ const UserReviewsComponent = ({ movieId, refreshTrigger, onEdit }) => {
   const fetchReviews = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`/api/movies/reviews/${movieId}`);
+      const response = await axios.get(`/movies/reviews/${movieId}`);
       const fetchedReviews = response.data.reviews || [];
 
       // Sort: Current user first, then newest first
@@ -57,7 +57,7 @@ const UserReviewsComponent = ({ movieId, refreshTrigger, onEdit }) => {
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete your review?")) return;
     try {
-      await axios.delete(`/api/movies/review/${movieId}`);
+      await axios.delete(`/movies/review/${movieId}`);
       // Remove from local state immediately
       setReviews((prev) => prev.filter((r) => r.userId !== user?.userId));
       fetchReviews(); // Verification fetch
@@ -67,14 +67,30 @@ const UserReviewsComponent = ({ movieId, refreshTrigger, onEdit }) => {
     }
   };
 
-  const getRatingStars = (rating) => {
-    const ratingMap = {
-      perfection: 5,
-      "go-for-it": 4,
-      "time-pass": 3,
-      skip: 1,
-    };
-    return ratingMap[rating] || 0;
+  const handleLike = async (reviewUserId) => {
+    if (!user) {
+      alert("Please login to like reviews");
+      return;
+    }
+    try {
+      // Optimistic update (optional, but good for UX)
+      // For now, we'll wait for server response to be accurate about count
+      const response = await axios.post(
+        `/movies/review/${movieId}/${reviewUserId}/like`,
+      );
+      const { helpfulCount } = response.data;
+
+      setReviews((prev) =>
+        prev.map((r) => {
+          if (r.userId === reviewUserId) {
+            return { ...r, helpfulCount }; // Update the count
+          }
+          return r;
+        }),
+      );
+    } catch (error) {
+      console.error("Error liking review:", error);
+    }
   };
 
   const getRatingColor = (rating) => {
@@ -233,22 +249,6 @@ const UserReviewsComponent = ({ movieId, refreshTrigger, onEdit }) => {
                     </div>
                   </div>
 
-                  {/* Star Rating */}
-                  {review.rating && (
-                    <div className="flex items-center gap-1 mb-4">
-                      {[...Array(5)].map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`w-5 h-5 ${
-                            i < getRatingStars(review.rating)
-                              ? "text-yellow-400 fill-yellow-400"
-                              : "text-gray-700"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  )}
-
                   {/* Review Text */}
                   {/* Review Text */}
                   {review.review && (
@@ -264,13 +264,14 @@ const UserReviewsComponent = ({ movieId, refreshTrigger, onEdit }) => {
 
               {/* Action Buttons (Public) */}
               <div className="flex items-center gap-4 pt-6 border-t border-gray-800/50">
-                <button className="flex items-center gap-2 px-4 py-2 bg-gray-800/50 hover:bg-gray-800 rounded-xl transition-all text-gray-400 hover:text-white">
+                <button
+                  onClick={() => handleLike(review.userId)}
+                  className="flex items-center gap-2 px-4 py-2 bg-gray-800/50 hover:bg-gray-800 rounded-xl transition-all text-gray-400 hover:text-white"
+                >
                   <ThumbsUp className="w-4 h-4" />
-                  <span className="text-sm font-medium">Helpful</span>
-                </button>
-                <button className="flex items-center gap-2 px-4 py-2 bg-gray-800/50 hover:bg-gray-800 rounded-xl transition-all text-gray-400 hover:text-white">
-                  <MessageCircle className="w-4 h-4" />
-                  <span className="text-sm font-medium">Reply</span>
+                  <span className="text-sm font-medium">
+                    Helpful ({review.helpfulCount || 0})
+                  </span>
                 </button>
               </div>
             </div>

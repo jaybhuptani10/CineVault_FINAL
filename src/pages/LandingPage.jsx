@@ -16,9 +16,9 @@ import {
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchUserProfile } from "../store/authSlice";
-import MovieListing from "./Home Page comp/MovieListing";
-import DomeGallery from "./component/DomeGallery";
-import Shuffle from "./component/Shuffle";
+import MovieListing from "../components/Home/MovieListing";
+import DomeGallery from "../components/UI/DomeGallery";
+import Shuffle from "../components/UI/Shuffle";
 
 const LandingPage = () => {
   const [scrollY, setScrollY] = useState(0);

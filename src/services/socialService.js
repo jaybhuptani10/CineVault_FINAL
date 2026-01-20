@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URL = "http://localhost:8000";
+const API_URL = import.meta.env.VITE_BACKEND_URL;
 
 // Get auth token
 const getAuthHeader = () => {
@@ -15,7 +15,7 @@ export const searchUsers = async (query) => {
     console.log("📍 API URL:", `${API_URL}/user/search?query=${query}`);
     console.log(
       "🔑 Token:",
-      localStorage.getItem("token") ? "Present" : "Missing"
+      localStorage.getItem("token") ? "Present" : "Missing",
     );
 
     const response = await axios.get(`${API_URL}/user/search?query=${query}`, {
@@ -39,7 +39,7 @@ export const followUser = async (targetUserId) => {
     {},
     {
       headers: getAuthHeader(),
-    }
+    },
   );
   console.log(response.data);
   return response.data;

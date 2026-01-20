@@ -20,7 +20,7 @@ export const searchUsers = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 // Follow user
@@ -33,7 +33,7 @@ export const followUser = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 // Unfollow user
@@ -46,7 +46,7 @@ export const unfollowUser = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 // Get followers
@@ -58,7 +58,7 @@ export const getFollowers = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 // Get following
@@ -70,7 +70,7 @@ export const getFollowing = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 // Get user profile
@@ -82,7 +82,7 @@ export const getUserProfile = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 // Get activity feed
@@ -94,7 +94,7 @@ export const getFeed = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
-  }
+  },
 );
 
 // ==================== SLICE ====================
@@ -156,7 +156,7 @@ const socialSlice = createSlice({
       // Unfollow user
       .addCase(unfollowUser.fulfilled, (state, action) => {
         state.following = state.following.filter(
-          (f) => f.userId !== action.payload
+          (f) => f.userId !== action.payload,
         );
       })
 

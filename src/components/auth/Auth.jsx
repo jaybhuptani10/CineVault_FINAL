@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import ReactCrop from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
-import Lightning from "../component/Lightning";
+import Lightning from "../UI/Lightning";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import {
@@ -103,7 +103,7 @@ const Auth = () => {
       0,
       0,
       completedCrop.width,
-      completedCrop.height
+      completedCrop.height,
     );
 
     return new Promise((resolve) => {
@@ -118,7 +118,7 @@ const Auth = () => {
           resolve({ blob, url: fileUrl });
         },
         "image/jpeg",
-        0.95
+        0.95,
       );
     });
   };
@@ -500,8 +500,8 @@ const Auth = () => {
                 {isLoading
                   ? "Loading..."
                   : isLogin
-                  ? "Sign In"
-                  : "Create Account"}
+                    ? "Sign In"
+                    : "Create Account"}
               </button>
 
               <div className="mt-4 text-center text-sm text-gray-400 font-montserrat">

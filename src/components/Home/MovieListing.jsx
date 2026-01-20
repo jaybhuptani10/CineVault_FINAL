@@ -1,16 +1,16 @@
 import React, { useEffect } from "react";
-import Slider from "../component/Slider";
+import Slider from "../UI/Slider";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchMovies } from "../../store/moviesSlice";
 
 const MovieListing = ({ endpoint }) => {
   const dispatch = useDispatch();
   const movies = useSelector(
-    (state) => state.movies.moviesByEndpoint[endpoint] || []
+    (state) => state.movies.moviesByEndpoint[endpoint] || [],
   );
 
   const loading = useSelector(
-    (state) => state.movies.loadingByEndpoint[endpoint]
+    (state) => state.movies.loadingByEndpoint[endpoint],
   );
   const error = useSelector((state) => state.movies.errorByEndpoint[endpoint]);
 

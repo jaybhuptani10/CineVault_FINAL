@@ -11,10 +11,11 @@ const Social = () => {
   const { user } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    if (user?.id) {
-      dispatch(getFollowing(user.id));
+    const userId = user?.userId || user?.id;
+    if (userId) {
+      dispatch(getFollowing(userId));
     }
-  }, [dispatch, user?.id]);
+  }, [dispatch, user]);
 
   const tabs = [
     {
@@ -30,59 +31,110 @@ const Social = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 via-gray-900 to-black text-white">
-      {/* Header */}
-      <div className="border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-4 py-4 sm:py-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4 sm:mb-6">
+    <>
+      <style>{`
+        @keyframes blob {
+          0%, 100% {
+            transform: translate(0, 0) scale(1);
+          }
+          33% {
+            transform: translate(30px, -50px) scale(1.1);
+          }
+          66% {
+            transform: translate(-20px, 20px) scale(0.9);
+          }
+        }
+        .animate-blob {
+          animation: blob 7s infinite;
+        }
+        .animation-delay-2000 {
+          animation-delay: 2s;
+        }
+        .animation-delay-4000 {
+          animation-delay: 4s;
+        }
+      `}</style>
+
+      <div
+        className="min-h-screen py-26 text-white relative overflow-hidden"
+        style={{
+          background:
+            "linear-gradient(135deg, #0a0a0a 0%, #1a0505 50%, #0a0a0a 100%)",
+        }}
+      >
+        {/* Background Ambience - Red Theme */}
+        <div className="fixed inset-0 z-0 pointer-events-none">
+          <div className="absolute top-0 -left-1/4 w-1/2 h-1/2 bg-red-900/10 rounded-full blur-[120px] animate-blob"></div>
+          <div className="absolute bottom-0 -right-1/4 w-1/2 h-1/2 bg-rose-900/10 rounded-full blur-[120px] animate-blob animation-delay-2000"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/2 h-1/2 bg-red-950/5 rounded-full blur-[120px] animate-blob animation-delay-4000"></div>
+        </div>
+
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Header Section */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-                Social Hub
+              <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-2">
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-white via-red-100 to-red-300">
+                  Social Hub
+                </span>
               </h1>
-              <p className="text-gray-400 mt-1 text-sm sm:text-base">
-                Connect with friends and discover what they're watching
+              <p className="text-gray-400 text-base">
+                Discover what your friends are watching and rating
               </p>
+            </div>
+
+            {/* Navigation Tabs */}
+            <div className="flex p-1 bg-gray-900/40 backdrop-blur-md border border-white/5 rounded-xl">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`relative flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold text-sm transition-all duration-300 ${
+                      isActive
+                        ? "text-white bg-gradient-to-r from-red-600 to-rose-600 shadow-lg shadow-red-900/20"
+                        : "text-gray-400 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <Icon
+                      className={`w-4 h-4 transition-transform duration-300 ${
+                        isActive ? "scale-110" : ""
+                      }`}
+                    />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Tabs */}
-          <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 scrollbar-hide">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg font-medium transition-all whitespace-nowrap flex-shrink-0 ${
-                    activeTab === tab.id
-                      ? "bg-purple-600 text-white"
-                      : "bg-gray-800/50 text-gray-400 hover:bg-gray-800 hover:text-white"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="text-sm sm:text-base">{tab.label}</span>
-                </button>
-              );
-            })}
+          {/* Main Content Area */}
+          <div className="min-h-[500px] relative">
+            <div
+              className={`transition-all duration-500 ease-out ${
+                activeTab === "feed"
+                  ? "opacity-100 translate-y-0"
+                  : "opacity-0 translate-y-4 absolute inset-0 pointer-events-none"
+              }`}
+            >
+              <ActivityFeed />
+            </div>
+
+            <div
+              className={`transition-all duration-500 ease-out ${
+                activeTab === "search"
+                  ? "opacity-100 translate-y-0"
+                  : "opacity-0 translate-y-4 absolute inset-0 pointer-events-none"
+              }`}
+            >
+              <UserSearch />
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Content */}
-      <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
-        {activeTab === "feed" && (
-          <div>
-            <ActivityFeed />
-          </div>
-        )}
-
-        {activeTab === "search" && (
-          <div>
-            <UserSearch />
-          </div>
-        )}
-      </div>
-    </div>
+    </>
   );
 };
 

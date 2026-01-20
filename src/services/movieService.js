@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API = "http://localhost:8000/movies";
+const API = `${import.meta.env.VITE_BACKEND_URL}/movies`;
 
 export const addToWatchlist = async (movieData) => {
   const token = localStorage.getItem("token");
@@ -20,7 +20,7 @@ export const markAsWatched = async (movieData) => {
     movieData,
     {
       headers: { Authorization: `Bearer ${token}` },
-    }
+    },
   );
   console.log("Marked as watched:", res.data);
   return res.data;
@@ -33,7 +33,7 @@ export const rateMovie = async (movieId, rating) => {
     { rating },
     {
       headers: { Authorization: `Bearer ${token}` },
-    }
+    },
   );
   return res.data;
 };
@@ -58,7 +58,7 @@ export const submitReview = async (movieId, reviewText, rating = null) => {
   const res = await axios.post(
     `/movies/review/${movieId}`,
     { reviewText, rating },
-    { headers: { Authorization: `Bearer ${token}` } }
+    { headers: { Authorization: `Bearer ${token}` } },
   );
   return res.data.movie;
 };
