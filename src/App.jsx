@@ -18,7 +18,14 @@ import UserProfile from "./pages/UserProfile";
 import PublicListView from "./components/Lists/PublicListView";
 
 // Axios global settings
-axios.defaults.baseURL = import.meta.env.VITE_BACKEND_URL; // <-- Set your API base URL here
+const getBaseUrl = () => {
+  if (window.location.hostname.includes("vercel.app")) {
+    return "https://cinevault-final-backend.onrender.com";
+  }
+  return import.meta.env.VITE_BACKEND_URL;
+};
+
+axios.defaults.baseURL = getBaseUrl();
 axios.defaults.headers.common["Content-Type"] = "application/json";
 axios.interceptors.request.use(
   (config) => {
