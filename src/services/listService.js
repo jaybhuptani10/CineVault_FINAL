@@ -1,6 +1,7 @@
 import axios from "axios";
+import { API_BASE } from "./baseUrl";
 
-const API_URL = `${import.meta.env.VITE_BACKEND_URL}/api`;
+const API_URL = `${API_BASE}/api`;
 
 // Create a new list
 export const createList = async (name, description, isPrivate) => {

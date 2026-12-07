@@ -1,313 +1,189 @@
-import React, { useState } from "react";
-import { X, Copy, Check } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Check, Copy, Link2, Mail, Share } from "lucide-react";
 import { toast } from "react-toastify";
+import Dialog from "../UI/Dialog";
+import Avatar from "../UI/Avatar";
 
-const ShareModal = ({ isOpen, onClose, user }) => {
+// Share "vibes": a card style + the message that goes with the link
+const VIBES = [
+  { id: "filmi", label: "Filmi", emoji: "🎬", card: "from-rose-500 via-red-600 to-orange-500", message: "Picture abhi baaki hai! Here's everything I've been watching on Dailies 🎬" },
+  { id: "critic", label: "Critic", emoji: "🧐", card: "from-indigo-500 via-violet-600 to-fuchsia-600", message: "Honest verdicts on every film I watch. Follow my diary on Dailies 🧐" },
+  { id: "binge", label: "Binge", emoji: "🍿", card: "from-amber-400 via-orange-500 to-red-600", message: "My watchlist is longer than a Karan Johar wedding. See it on Dailies 🍿" },
+  { id: "classic", label: "Classic", emoji: "📼", card: "from-emerald-500 via-teal-600 to-cyan-700", message: "90s kid, Bollywood heart. My film diary lives on Dailies 📼" },
+  { id: "late", label: "Late night", emoji: "🌙", card: "from-slate-700 via-sky-800 to-indigo-900", message: "One more episode, they said. Here's my film & TV diary on Dailies 🌙" },
+];
+
+const WhatsAppIcon = (props) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}>
+    <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.28-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88a9.88 9.88 0 0 1 9.88 9.89c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.69 1.45h.01c6.55 0 11.89-5.33 11.89-11.89a11.82 11.82 0 0 0-3.49-8.41" />
+  </svg>
+);
+const XIcon = (props) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}>
+    <path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.96 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z" />
+  </svg>
+);
+const TelegramIcon = (props) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}>
+    <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
+  </svg>
+);
+
+/** Share your profile: preview card, vibe picker, copy link and share targets. */
+const ShareModal = ({ isOpen, onClose, user, stats }) => {
+  const [vibeId, setVibeId] = useState("filmi");
   const [copied, setCopied] = useState(false);
-  const [selectedTheme, setSelectedTheme] = useState("batman");
+  const vibe = VIBES.find((v) => v.id === vibeId) || VIBES[0];
 
-  const profileUrl = `${window.location.origin}/${
-    user?.username || user?.userId || user?._id
-  }`;
+  const profileUrl = useMemo(
+    () => `${window.location.origin}/${encodeURIComponent(user?.username || user?.userId || "")}`,
+    [user?.username, user?.userId],
+  );
+  const shareText = `${vibe.message}\n${profileUrl}`;
+  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-  const themes = [
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(profileUrl);
+    } catch {
+      // Fallback for browsers without clipboard permission
+      const ta = document.createElement("textarea");
+      ta.value = profileUrl;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    toast.success("Profile link copied");
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const open = (url) => window.open(url, "_blank", "noopener,noreferrer");
+  const targets = [
+    { label: "WhatsApp", icon: WhatsAppIcon, cls: "hover:bg-[#25D366]/15 hover:text-[#4ade80]", onClick: () => open(`https://wa.me/?text=${encodeURIComponent(shareText)}`) },
+    { label: "X", icon: XIcon, cls: "hover:bg-white/10", onClick: () => open(`https://x.com/intent/tweet?text=${encodeURIComponent(vibe.message)}&url=${encodeURIComponent(profileUrl)}`) },
+    { label: "Telegram", icon: TelegramIcon, cls: "hover:bg-sky-400/15 hover:text-sky-300", onClick: () => open(`https://t.me/share/url?url=${encodeURIComponent(profileUrl)}&text=${encodeURIComponent(vibe.message)}`) },
     {
-      id: "batman",
-      name: "Batman",
-      gradient: "from-gray-900 to-gray-700",
-      color: "#1f2937",
-      message:
-        "🦇 Gotham needs you! Check out my cinematic journey on CineVault!",
-      icon: "🦇",
-    },
-    {
-      id: "stranger",
-      name: "Stranger Things",
-      gradient: "from-red-900 to-red-700",
-      color: "#991b1b",
-      message:
-        "🔦 Welcome to the Upside Down of cinema! Explore my movie collection on CineVault!",
-      icon: "🔦",
-    },
-    {
-      id: "potter",
-      name: "Harry Potter",
-      gradient: "from-amber-700 to-red-800",
-      color: "#b45309",
-      message:
-        "⚡ Mischief Managed! Discover my magical movie taste on CineVault!",
-      icon: "⚡",
-    },
-    {
-      id: "marvel",
-      name: "Marvel",
-      gradient: "from-red-600 to-yellow-500",
-      color: "#dc2626",
-      message:
-        "🦸 Avengers Assemble! Join me in my cinematic universe on CineVault!",
-      icon: "🦸",
-    },
-    {
-      id: "starwars",
-      name: "Star Wars",
-      gradient: "from-yellow-400 to-orange-500",
-      color: "#facc15",
-      message:
-        "⭐ May the Force be with you! Check out my galaxy of movies on CineVault!",
-      icon: "⭐",
+      label: "Email",
+      icon: Mail,
+      cls: "hover:bg-white/10",
+      onClick: () => {
+        window.location.href = `mailto:?subject=${encodeURIComponent(`${user?.fullName || user?.username}'s film diary on Dailies`)}&body=${encodeURIComponent(shareText)}`;
+      },
     },
   ];
-
-  const currentTheme = themes.find((t) => t.id === selectedTheme) || themes[0];
-
-  const handleCopy = async () => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(profileUrl);
-      } else {
-        const textArea = document.createElement("textarea");
-        textArea.value = profileUrl;
-        textArea.style.position = "fixed";
-        textArea.style.left = "-999999px";
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand("copy");
-        document.body.removeChild(textArea);
-      }
-      setCopied(true);
-      toast.success("Profile link copied!");
-      setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      console.error("Copy error:", error);
-      toast.error("Failed to copy link");
-    }
-  };
-
-  const shareViaWhatsApp = () => {
-    const url = `https://wa.me/?text=${encodeURIComponent(
-      currentTheme.message + " " + profileUrl
-    )}`;
-    window.open(url, "_blank");
-  };
-
-  const shareViaTwitter = () => {
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-      currentTheme.message
-    )}&url=${encodeURIComponent(profileUrl)}`;
-    window.open(url, "_blank");
-  };
-
-  const shareViaEmail = () => {
-    const subject = `Check out ${
-      user?.fullName || user?.username
-    }'s CineVault Profile`;
-    const body = `${currentTheme.message}\n\n${profileUrl}`;
-    window.location.href = `mailto:?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
-  };
-
-  if (!isOpen) return null;
+  if (canNativeShare) {
+    targets.push({
+      label: "More",
+      icon: Share,
+      cls: "hover:bg-white/10",
+      onClick: () => navigator.share({ title: "My Dailies profile", text: vibe.message, url: profileUrl }).catch(() => {}),
+    });
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-[#1a1a1a] rounded-2xl w-full max-w-md border border-gray-800 max-h-[90vh] overflow-y-auto animate-slideUp">
-        {/* Header */}
-        <div className="p-6 border-b border-gray-800 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div
-              className={`p-2 bg-gradient-to-r ${currentTheme.gradient} rounded-lg`}
-            >
-              <span className="text-2xl">{currentTheme.icon}</span>
+    <Dialog open={isOpen} onClose={onClose} title="Share your profile" subtitle="Invite friends to follow your film diary." width="max-w-md">
+      <div className="space-y-6 p-6">
+        {/* Preview card */}
+        <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${vibe.card} p-5 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] transition-colors duration-500`}>
+          <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/15 blur-2xl" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-black/20 blur-2xl" />
+          <div className="relative">
+            <div className="flex items-center gap-3">
+              <Avatar user={user} size="h-12 w-12" textSize="text-lg" className="!ring-2 !ring-white/40" />
+              <div className="min-w-0">
+                <p className="truncate font-jakarta text-[17px] font-bold">{user?.fullName || user?.username}</p>
+                <p className="truncate text-[13px] text-white/75">@{user?.username}</p>
+              </div>
+              <span className="ml-auto text-3xl drop-shadow" aria-hidden>
+                {vibe.emoji}
+              </span>
             </div>
-            <h2 className="text-2xl font-bold">Share Profile</h2>
+            <p className="mt-4 text-[15px] font-medium leading-snug text-white/95">{vibe.message}</p>
+            {stats && (
+              <div className="mt-4 flex gap-4 text-[12px] text-white/80">
+                <span>
+                  <b className="font-jakarta text-[15px] text-white">{stats.films ?? 0}</b> films
+                </span>
+                <span>
+                  <b className="font-jakarta text-[15px] text-white">{stats.reviews ?? 0}</b> reviews
+                </span>
+                <span>
+                  <b className="font-jakarta text-[15px] text-white">{stats.lists ?? 0}</b> lists
+                </span>
+              </div>
+            )}
+            <p className="mt-4 font-brand text-[15px] font-extrabold tracking-tight text-white/90">dailies</p>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/10 rounded-full transition-colors"
-          >
-            <X size={24} />
-          </button>
         </div>
 
-        {/* Content */}
-        <div className="p-6 space-y-6">
-          {/* Profile Preview with Theme Message */}
-          <div
-            className={`p-4 rounded-xl bg-gradient-to-r ${currentTheme.gradient} bg-opacity-10 border border-gray-700`}
-          >
-            <div className="flex items-center gap-3 mb-3">
-              {user?.profilePic ? (
-                <img
-                  src={user.profilePic}
-                  alt={user.fullName}
-                  className="w-12 h-12 rounded-full object-cover"
-                />
-              ) : (
-                <div
-                  className={`w-12 h-12 rounded-full bg-gradient-to-br ${currentTheme.gradient} flex items-center justify-center text-white font-bold text-xl`}
-                >
-                  {user?.fullName?.charAt(0).toUpperCase() || "U"}
-                </div>
-              )}
-              <div>
-                <h3 className="font-bold text-white">
-                  {user?.fullName || user?.username}
-                </h3>
-                <p className="text-sm text-gray-400">@{user?.username}</p>
-              </div>
-            </div>
-            <p className="text-sm text-gray-300">{currentTheme.message}</p>
-          </div>
-
-          {/* Theme Selection */}
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-3">
-              Choose Your Vibe
-            </label>
-            <div className="grid grid-cols-5 gap-2">
-              {themes.map((theme) => (
+        {/* Vibe picker */}
+        <div>
+          <p className="mb-2.5 text-[13px] font-medium text-white/70">Pick a vibe</p>
+          <div className="flex flex-wrap gap-2">
+            {VIBES.map((v) => {
+              const active = v.id === vibeId;
+              return (
                 <button
-                  key={theme.id}
-                  onClick={() => setSelectedTheme(theme.id)}
-                  className={`relative aspect-square rounded-xl bg-gradient-to-br ${
-                    theme.gradient
-                  } transition-all flex items-center justify-center text-2xl ${
-                    selectedTheme === theme.id
-                      ? "ring-4 ring-white/30 scale-110"
-                      : "hover:scale-105 opacity-70 hover:opacity-100"
+                  key={v.id}
+                  onClick={() => setVibeId(v.id)}
+                  aria-pressed={active}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition ${
+                    active ? "bg-white text-black" : "bg-white/[0.05] text-white/65 ring-1 ring-inset ring-white/[0.08] hover:text-white"
                   }`}
-                  title={theme.name}
                 >
-                  {theme.icon}
+                  <span aria-hidden>{v.emoji}</span> {v.label}
                 </button>
-              ))}
-            </div>
-            <p className="text-xs text-gray-500 mt-2 text-center">
-              {currentTheme.name}
-            </p>
+              );
+            })}
           </div>
+        </div>
 
-          {/* Copy Link */}
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2">
-              Profile Link
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={profileUrl}
-                readOnly
-                className="flex-1 px-4 py-3 bg-[#0f0f0f] border border-gray-800 rounded-lg text-gray-300 text-sm focus:outline-none focus:border-red-600"
-              />
-              <button
-                onClick={handleCopy}
-                className={`px-4 py-3 rounded-lg font-semibold transition-all flex items-center gap-2 ${
-                  copied
-                    ? "bg-green-600 text-white"
-                    : "bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white"
-                }`}
-              >
-                {copied ? (
-                  <>
-                    <Check size={18} />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy size={18} />
-                    Copy
-                  </>
-                )}
-              </button>
-            </div>
+        {/* Link */}
+        <div>
+          <p className="mb-2.5 text-[13px] font-medium text-white/70">Profile link</p>
+          <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1.5 pl-3.5">
+            <Link2 className="h-4 w-4 shrink-0 text-white/35" />
+            <input
+              readOnly
+              value={profileUrl}
+              onFocus={(e) => e.target.select()}
+              aria-label="Profile link"
+              className="min-w-0 flex-1 bg-transparent text-[14px] text-white/80 focus:outline-none"
+            />
+            <button
+              onClick={copy}
+              className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold transition ${
+                copied ? "bg-emerald-400/20 text-emerald-200" : "bg-white text-black hover:bg-white/90"
+              }`}
+            >
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copied ? "Copied" : "Copy"}
+            </button>
           </div>
+        </div>
 
-          {/* Share Options */}
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-3">
-              Share Via
-            </label>
-            <div className="grid grid-cols-3 gap-3">
+        {/* Targets */}
+        <div>
+          <p className="mb-2.5 text-[13px] font-medium text-white/70">Share to</p>
+          <div className={`grid gap-2 ${targets.length > 4 ? "grid-cols-5" : "grid-cols-4"}`}>
+            {targets.map((t) => (
               <button
-                onClick={shareViaWhatsApp}
-                className="p-4 bg-[#25D366] hover:bg-[#20BA5A] rounded-xl transition-all flex flex-col items-center gap-2"
+                key={t.label}
+                onClick={t.onClick}
+                className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl bg-white/[0.03] px-2 py-3.5 text-white/80 ring-1 ring-inset ring-white/[0.08] transition ${t.cls}`}
               >
-                <svg
-                  className="w-6 h-6 text-white"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
-                </svg>
-                <span className="text-xs font-medium text-white">WhatsApp</span>
+                <t.icon className="h-5 w-5" />
+                <span className="text-[12px] font-medium">{t.label}</span>
               </button>
-
-              <button
-                onClick={shareViaTwitter}
-                className="p-4 bg-[#1DA1F2] hover:bg-[#1A8CD8] rounded-xl transition-all flex flex-col items-center gap-2"
-              >
-                <svg
-                  className="w-6 h-6 text-white"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z" />
-                </svg>
-                <span className="text-xs font-medium text-white">Twitter</span>
-              </button>
-
-              <button
-                onClick={shareViaEmail}
-                className="p-4 bg-gray-700 hover:bg-gray-600 rounded-xl transition-all flex flex-col items-center gap-2"
-              >
-                <svg
-                  className="w-6 h-6 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                  />
-                </svg>
-                <span className="text-xs font-medium text-white">Email</span>
-              </button>
-            </div>
+            ))}
           </div>
         </div>
       </div>
-
-      <style>{`
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-          }
-          to {
-            opacity: 1;
-          }
-        }
-        @keyframes slideUp {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.2s ease-out;
-        }
-        .animate-slideUp {
-          animation: slideUp 0.3s ease-out;
-        }
-      `}</style>
-    </div>
+    </Dialog>
   );
 };
 

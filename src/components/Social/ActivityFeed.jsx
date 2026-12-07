@@ -1,205 +1,269 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { formatDistanceToNow, isToday, isYesterday } from "date-fns";
+import {
+  Bookmark,
+  Eye,
+  Heart,
+  MessageSquareQuote,
+  RefreshCw,
+  Sparkles,
+  Star,
+  Users,
+} from "lucide-react";
 import { getFeed } from "../../store/socialSlice";
-import { Eye, Star, Heart, List, Loader, Users } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { formatDistanceToNow } from "date-fns";
+import Avatar from "../UI/Avatar";
+import { titlePath } from "../../utils/media";
 
-const ActivityFeed = () => {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const { feed, feedLoading, lastFeedFetch } = useSelector(
-    (state) => state.social,
+/* What each backend activity type looks like in the feed */
+const TYPES = {
+  MOVIE_WATCHED: { verb: "watched", icon: Eye, tone: "text-emerald-400 bg-emerald-500/15", group: "watched" },
+  MOVIE_RATED: { verb: "rated", icon: Star, tone: "text-amber-400 bg-amber-500/15", group: "rated" },
+  MOVIE_REVIEWED: { verb: "reviewed", icon: MessageSquareQuote, tone: "text-sky-400 bg-sky-500/15", group: "reviews" },
+  MOVIE_ADDED_WATCHLIST: { verb: "wants to watch", icon: Bookmark, tone: "text-violet-400 bg-violet-500/15", group: "watchlist" },
+  MOVIE_FAVOURITED: { verb: "loved", icon: Heart, tone: "text-rose-400 bg-rose-500/15", group: "watched" },
+};
+
+const VERDICTS = {
+  perfection: { label: "Perfection", emoji: "🎯", cls: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30" },
+  "go-for-it": { label: "Go for it", emoji: "👍", cls: "bg-sky-500/15 text-sky-300 ring-sky-500/30" },
+  "time-pass": { label: "Time pass", emoji: "⏰", cls: "bg-amber-500/15 text-amber-300 ring-amber-500/30" },
+  skip: { label: "Skip", emoji: "❌", cls: "bg-red-500/15 text-red-300 ring-red-500/30" },
+};
+
+const FILTERS = [
+  { id: "all", label: "All" },
+  { id: "watched", label: "Watched" },
+  { id: "reviews", label: "Reviews" },
+  { id: "rated", label: "Ratings" },
+  { id: "watchlist", label: "Watchlist" },
+];
+
+const posterUrl = (p) =>
+  !p ? null : p.startsWith("http") ? p.replace("/w500/", "/w185/") : `https://image.tmdb.org/t/p/w185${p}`;
+
+const dayLabel = (d) =>
+  isToday(d)
+    ? "Today"
+    : isYesterday(d)
+      ? "Yesterday"
+      : d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
+
+const Verdict = ({ value }) => {
+  if (value === undefined || value === null || value === "") return null;
+  const v = VERDICTS[value];
+  if (!v) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300 ring-1 ring-amber-500/30">
+        <Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {value}
+      </span>
+    );
+  }
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${v.cls}`}>
+      <span aria-hidden>{v.emoji}</span> {v.label}
+    </span>
   );
+};
 
-  useEffect(() => {
-    // Fetch feed if not loaded or stale (older than 2 minutes)
-    const shouldFetch = !lastFeedFetch || Date.now() - lastFeedFetch > 120000;
-    if (shouldFetch) {
-      dispatch(getFeed());
-    }
-  }, [dispatch, lastFeedFetch]);
-
-  const getActivityIcon = (activityType) => {
-    switch (activityType) {
-      case "watched":
-        return <Eye className="w-4 h-4 text-emerald-400" />;
-      case "rated":
-        return <Star className="w-4 h-4 text-yellow-400" />;
-      case "favorited":
-        return <Heart className="w-4 h-4 text-red-400" />;
-      case "list_created":
-      case "list_added":
-        return <List className="w-4 h-4 text-purple-400" />;
-      case "friend_added":
-        return <Users className="w-4 h-4 text-blue-400" />;
-      default:
-        return <Eye className="w-4 h-4 text-gray-400" />;
-    }
-  };
-
-  const getActivityText = (activity) => {
-    switch (activity.type) {
-      case "watched":
-        return "watched";
-      case "rated":
-        return `rated ${activity.rating}/10`;
-      case "favorited":
-        return "added to favorites";
-      case "list_created":
-        return `created list "${activity.listName}"`;
-      case "list_added":
-        return `added to list "${activity.listName}"`;
-      case "friend_added":
-        return `became friends with ${activity.friendName}`;
-      default:
-        return "interacted with";
-    }
-  };
-
-  const handleMovieClick = (movieId) => {
-    navigate(`/movie/${movieId}`);
-  };
-
-  const handleUserClick = (userId) => {
-    navigate(`/profile/${userId}`);
-  };
-
-  if (feedLoading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="relative">
-          <div className="w-16 h-16 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin"></div>
-          <Loader className="absolute inset-0 m-auto w-6 h-6 text-purple-500" />
-        </div>
-      </div>
-    );
-  }
-
-  // Ensure feed is an array
-  const feedArray = Array.isArray(feed) ? feed : [];
-
-  if (feedArray.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 text-center px-4">
-        <div className="relative mb-6 group">
-          <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-rose-600 blur-2xl opacity-20 group-hover:opacity-40 transition-opacity duration-500"></div>
-          <div className="relative w-20 h-20 bg-gray-900/80 backdrop-blur-xl border border-white/5 rounded-2xl flex items-center justify-center transform group-hover:rotate-6 transition-all duration-500">
-            <Users className="w-8 h-8 text-red-400" />
-          </div>
-          <div className="absolute -top-3 -right-3 w-10 h-10 bg-gray-800/80 backdrop-blur-xl border border-white/5 rounded-xl flex items-center justify-center transform group-hover:-rotate-12 transition-all duration-500 delay-100">
-            <Star className="w-5 h-5 text-yellow-400" />
-          </div>
-        </div>
-        <h3 className="text-2xl font-bold text-white mb-2">
-          Your Feed is Quiet
-        </h3>
-        <p className="text-gray-400 max-w-md mx-auto text-base leading-relaxed">
-          Follow your friends to see what movies they're discovering!
-        </p>
-      </div>
-    );
-  }
+const FeedItem = ({ item, index }) => {
+  const t = TYPES[item.type] || { verb: "updated", icon: Sparkles, tone: "text-gray-300 bg-white/10" };
+  const d = item.details || {};
+  const user = item.user || {};
+  const name = user.fullName || user.username || "Someone";
+  const poster = posterUrl(d.poster);
+  const when = item.timestamp ? new Date(item.timestamp) : null;
 
   return (
-    <div className="grid gap-5 max-w-4xl mx-auto">
-      {feedArray.map((activity, index) => (
-        <div
-          key={activity.id || index}
-          className="group relative bg-gray-900/30 backdrop-blur-md border border-white/5 rounded-2xl p-5 hover:bg-gray-900/50 transition-all duration-300 hover:shadow-xl hover:shadow-red-900/10 hover:border-red-500/20"
-        >
-          <div className="flex gap-4">
-            {/* User Avatar */}
-            <div
-              onClick={() => handleUserClick(activity.userId)}
-              className="flex-shrink-0 cursor-pointer"
-            >
-              <div className="relative">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-500 to-rose-500 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-red-500/20 group-hover:scale-105 transition-transform duration-300">
-                  {activity.userName?.charAt(0).toUpperCase() || "U"}
-                </div>
-                <div className="absolute -bottom-1 -right-1 bg-gray-900 rounded-full p-1 border border-gray-800">
-                  {getActivityIcon(activity.type)}
-                </div>
-              </div>
-            </div>
+    <motion.li
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, delay: Math.min(index, 8) * 0.04 }}
+      className="relative flex gap-3 sm:gap-4"
+    >
+      <Link to={`/profile/${user.userId}`} className="relative shrink-0 self-start">
+        <Avatar user={user} size="h-10 w-10 sm:h-11 sm:w-11" />
+        <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-[#111114] ring-2 ring-[#0a0a0c]">
+          <span className={`flex h-full w-full items-center justify-center rounded-full ${t.tone}`}>
+            <t.icon className="h-3 w-3" />
+          </span>
+        </span>
+      </Link>
 
-            {/* Content */}
-            <div className="flex-1 min-w-0 pt-1">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex flex-wrap items-center gap-2 text-base">
-                  <span
-                    onClick={() => handleUserClick(activity.userId)}
-                    className="font-bold text-white hover:text-red-400 cursor-pointer transition-colors"
-                  >
-                    {activity.userName}
-                  </span>
-                  <span className="text-gray-400 font-medium">
-                    {getActivityText(activity)}
-                  </span>
-                </div>
-                <span className="text-sm text-gray-500 whitespace-nowrap font-medium">
-                  {activity.timestamp
-                    ? formatDistanceToNow(new Date(activity.timestamp), {
-                        addSuffix: true,
-                      })
-                    : "Just now"}
-                </span>
-              </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm leading-snug text-gray-400">
+          <Link to={`/profile/${user.userId}`} className="font-semibold text-white hover:text-red-400">
+            {name}
+          </Link>{" "}
+          {t.verb}{" "}
+          {d.movieId ? (
+            <Link to={titlePath(d.movieId)} className="font-semibold text-gray-100 hover:text-red-400">
+              {d.title || "a film"}
+            </Link>
+          ) : (
+            <span className="font-semibold text-gray-100">{d.title || "a film"}</span>
+          )}
+          {when && (
+            <span className="ml-1.5 whitespace-nowrap text-xs text-gray-600">
+              · {formatDistanceToNow(when, { addSuffix: true })}
+            </span>
+          )}
+        </p>
 
-              {/* Enhanced Movie Card */}
-              {activity.movieId && (
-                <div
-                  onClick={() => handleMovieClick(activity.movieId)}
-                  className="mt-3 flex gap-3 p-3 bg-black/30 rounded-xl border border-white/5 cursor-pointer group/card hover:border-white/10 transition-all"
-                >
-                  {/* Poster */}
-                  {activity.moviePoster ? (
-                    <div className="relative w-20 aspect-[2/3] rounded-lg overflow-hidden shadow-lg">
-                      <img
-                        src={activity.moviePoster}
-                        alt={activity.movieTitle}
-                        className="w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-500"
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-20 aspect-[2/3] bg-gray-800 rounded-lg flex items-center justify-center">
-                      <List className="w-8 h-8 text-gray-600" />
-                    </div>
-                  )}
-
-                  {/* Movie Info */}
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-lg font-bold text-white mb-1 group-hover/card:text-red-400 transition-colors truncate">
-                      {activity.movieTitle}
-                    </h4>
-
-                    {activity.review && (
-                      <div className="relative pl-3 mt-2 border-l-2 border-red-500/30">
-                        <p className="text-gray-300 italic line-clamp-2 text-sm leading-relaxed">
-                          "{activity.review}"
-                        </p>
-                      </div>
-                    )}
-
-                    {activity.rating && (
-                      <div className="flex items-center gap-1.5 mt-2">
-                        <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-                        <span className="font-bold text-white">
-                          {activity.rating}
-                        </span>
-                        <span className="text-gray-500 text-sm">/ 10</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
+        {d.movieId && (
+          <Link
+            to={titlePath(d.movieId)}
+            className="group mt-2.5 flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 transition hover:border-red-500/30 hover:bg-white/[0.06]"
+          >
+            <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-lg bg-white/5 sm:w-14">
+              {poster && (
+                <img src={poster} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
               )}
             </div>
+            <div className="flex min-w-0 flex-1 flex-col justify-center py-0.5">
+              <p className="truncate text-sm font-semibold text-white">{d.title}</p>
+              {d.rating !== undefined && d.rating !== null && d.rating !== "" && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <Verdict value={d.rating} />
+                </div>
+              )}
+              {d.reviewSnippet && (
+                <p className="mt-1.5 line-clamp-2 text-sm italic text-gray-300">“{d.reviewSnippet}”</p>
+              )}
+              {!d.reviewSnippet && (d.rating === undefined || d.rating === null || d.rating === "") && (
+                <p className="mt-1 text-xs text-gray-500 transition group-hover:text-red-400">Open film →</p>
+              )}
+            </div>
+          </Link>
+        )}
+      </div>
+    </motion.li>
+  );
+};
+
+const ActivityFeed = ({ onFindPeople }) => {
+  const dispatch = useDispatch();
+  const { feed, feedLoading, feedError, lastFeedFetch, following } = useSelector((s) => s.social);
+  const [filter, setFilter] = useState("all");
+
+  useEffect(() => {
+    const stale = !lastFeedFetch || Date.now() - lastFeedFetch > 120000;
+    if (stale) dispatch(getFeed());
+  }, [dispatch, lastFeedFetch]);
+
+  const items = useMemo(() => {
+    const list = (Array.isArray(feed) ? feed : []).filter((i) => i.type !== "MOVIE_UNFAVOURITED");
+    return filter === "all" ? list : list.filter((i) => TYPES[i.type]?.group === filter);
+  }, [feed, filter]);
+
+  const groups = useMemo(() => {
+    const out = [];
+    for (const item of items) {
+      const d = item.timestamp ? new Date(item.timestamp) : new Date();
+      const label = dayLabel(d);
+      const last = out[out.length - 1];
+      if (last && last.label === label) last.items.push(item);
+      else out.push({ label, items: [item] });
+    }
+    return out;
+  }, [items]);
+
+  const followsAnyone = Array.isArray(following) && following.length > 0;
+
+  return (
+    <section className="rounded-3xl border border-white/10 bg-white/[0.02]">
+      <div className="flex flex-col gap-3 border-b border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <h2 className="font-cinzel text-lg font-bold">Your feed</h2>
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
+            {FILTERS.map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setFilter(f.id)}
+                aria-pressed={filter === f.id}
+                className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  filter === f.id ? "bg-white text-black" : "text-gray-400 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
+          <button
+            onClick={() => dispatch(getFeed())}
+            aria-label="Refresh feed"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition hover:bg-white/5 hover:text-white"
+          >
+            <RefreshCw className={`h-4 w-4 ${feedLoading ? "animate-spin" : ""}`} />
+          </button>
         </div>
-      ))}
-    </div>
+      </div>
+
+      <div className="p-4 sm:p-6">
+        {feedLoading && !items.length ? (
+          <ul className="space-y-6">
+            {Array.from({ length: 4 }, (_, i) => (
+              <li key={i} className="flex gap-4">
+                <div className="h-11 w-11 animate-pulse rounded-full bg-white/5" />
+                <div className="flex-1 space-y-2.5">
+                  <div className="h-3.5 w-2/3 animate-pulse rounded bg-white/5" />
+                  <div className="h-20 animate-pulse rounded-2xl bg-white/5" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : feedError && !items.length ? (
+          <div className="py-14 text-center text-gray-400">
+            <p>Couldn't load your feed.</p>
+            <button onClick={() => dispatch(getFeed())} className="mt-4 cursor-pointer rounded-full border border-white/15 px-5 py-2 text-sm font-semibold text-white hover:bg-white/5">
+              Try again
+            </button>
+          </div>
+        ) : !items.length ? (
+          <div className="flex flex-col items-center py-14 text-center">
+            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10 shadow-[0_0_40px_-10px_rgba(220,38,38,0.6)]">
+              <Users className="h-7 w-7 text-red-400" />
+            </div>
+            <h3 className="font-cinzel text-xl font-bold">
+              {filter !== "all" ? "Nothing here yet" : followsAnyone ? "All quiet for now" : "Your feed is waiting"}
+            </h3>
+            <p className="mt-2 max-w-sm text-sm text-gray-400">
+              {filter !== "all"
+                ? "Try another filter, or check back later."
+                : followsAnyone
+                  ? "When people you follow watch, rate or review films, it'll show up here."
+                  : "Follow a few film lovers to see what they're watching, rating and reviewing."}
+            </p>
+            {!followsAnyone && filter === "all" && onFindPeople && (
+              <button
+                onClick={onFindPeople}
+                className="mt-6 cursor-pointer rounded-full bg-gradient-to-r from-red-600 to-rose-600 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_24px_-10px_rgba(225,29,72,0.9)] hover:from-red-500 hover:to-rose-500"
+              >
+                Find people to follow
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {groups.map((g) => (
+              <div key={g.label}>
+                <div className="mb-4 flex items-center gap-3">
+                  <span className="text-xs font-bold uppercase tracking-[0.2em] text-red-400">{g.label}</span>
+                  <span className="h-px flex-1 bg-white/10" />
+                </div>
+                <ul className="space-y-6">
+                  {g.items.map((item, i) => (
+                    <FeedItem key={item.id || `${item.timestamp}-${i}`} item={item} index={i} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 };
 

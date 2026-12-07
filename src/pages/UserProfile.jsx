@@ -1,513 +1,438 @@
-import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { getUserProfile, followUser, unfollowUser } from "../store/socialSlice";
-import {
-  ArrowLeft,
-  UserPlus,
-  UserMinus,
-  Lock,
-  Film,
-  Heart,
-  Eye,
-  Star,
-  MessageSquare,
-  MoreHorizontal,
-  Calendar,
-  Users,
-  TrendingUp,
-  List,
-} from "lucide-react";
-import { toast } from "react-toastify";
+import { AnimatePresence, motion } from "framer-motion";
+import axios from "axios";
+import { formatDistanceToNow } from "date-fns";
+import { ArrowLeft, CalendarDays, Eye, Heart, List as ListIcon, Lock, MapPin, MessageCircle, MessageSquareQuote, UserPlus, UserX } from "lucide-react";
+import Avatar from "../components/UI/Avatar";
+import { FollowButton } from "../components/Social/UserSearch";
+import { getFollowing } from "../store/socialSlice";
+import { titlePath } from "../utils/media";
+import { EmptyState, PosterCard, VERDICTS, posterSrc, verdictOf } from "../components/Profile/profileParts";
+
+const TABS = [
+  { id: "diary", label: "Diary", icon: Eye },
+  { id: "reviews", label: "Reviews", icon: MessageSquareQuote },
+  { id: "favourites", label: "Favourites", icon: Heart },
+  { id: "lists", label: "Lists", icon: ListIcon },
+];
+
+const Stat = ({ value, label }) => (
+  <div className="rounded-2xl bg-white/[0.03] px-4 py-3 ring-1 ring-inset ring-white/[0.06]">
+    <p className="font-jakarta text-2xl font-extrabold tracking-[-0.02em]">{value}</p>
+    <p className="text-[12px] font-medium text-white/45">{label}</p>
+  </div>
+);
+
+const Shell = ({ children }) => (
+  <div className="min-h-screen bg-[#060608] pb-20 pt-16 font-inter text-white antialiased">{children}</div>
+);
 
 const UserProfile = () => {
   const { userId, username } = useParams();
+  const identifier = userId || username;
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
-  const [activeTab, setActiveTab] = useState("films");
-  const [activeFilter, setActiveFilter] = useState("all");
+  const { user: me, isAuthenticated } = useSelector((s) => s.auth);
+  const following = useSelector((s) => s.social.following);
 
-  const { viewedProfile, profileLoading } = useSelector(
-    (state) => state.social
-  );
-  const { following } = useSelector((state) => state.social);
-  const currentUser = useSelector((state) => state.auth.user);
+  const [profile, setProfile] = useState(null);
+  const [status, setStatus] = useState("loading"); // loading | ok | private | missing | error
+  const [stub, setStub] = useState(null);
+  const [tab, setTab] = useState("diary");
+  const [verdictFilter, setVerdictFilter] = useState("all");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const identifier = userId || username;
-    if (identifier) {
-      dispatch(getUserProfile(identifier));
-    }
-  }, [userId, username, dispatch]);
+    if (!identifier) return;
+    let cancelled = false;
+    setStatus("loading");
+    setTab("diary");
+    setVerdictFilter("all");
+    axios
+      .get(`/user/profile/${encodeURIComponent(identifier)}`)
+      .then((r) => {
+        if (cancelled) return;
+        setProfile(r.data);
+        setStatus("ok");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const res = err.response;
+        if (res?.status === 403 && res.data?.code === "PRIVATE_PROFILE") {
+          setStub(res.data.user || null);
+          setStatus("private");
+        } else if (res?.status === 404) setStatus("missing");
+        else setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [identifier, attempt]);
 
-  // Reset filter when changing tabs
+  // Follow state comes from my "following" list
+  const myId = me?.userId;
   useEffect(() => {
-    setActiveFilter("all");
-  }, [activeTab]);
+    if (isAuthenticated && myId) dispatch(getFollowing(myId));
+  }, [isAuthenticated, myId, dispatch]);
 
-  const targetUserId = viewedProfile?.userId || userId;
+  const target = profile || stub;
+  const targetId = target?.userId;
+  const isFollowing = Array.isArray(following) && following.some((f) => f.userId === targetId);
+  // Messaging is followers-only: allowed if either of you follows the other
+  const [followsMe, setFollowsMe] = useState(false);
+  useEffect(() => {
+    setFollowsMe(false);
+    if (!isAuthenticated || !myId || !targetId) return;
+    let cancelled = false;
+    axios
+      .get(`/follow/${myId}/followers`)
+      .then((r) => {
+        const list = Array.isArray(r.data) ? r.data : r.data?.followers || [];
+        if (!cancelled) setFollowsMe(list.some((f) => f.userId === targetId));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, myId, targetId]);
+  const canMessage = isFollowing || followsMe;
+  // Following / unfollowing changes the follower count — refresh it quietly
+  const lastFollowing = useRef(isFollowing);
+  useEffect(() => {
+    if (lastFollowing.current === isFollowing || !targetId) return;
+    lastFollowing.current = isFollowing;
+    axios
+      .get(`/user/profile/${targetId}`)
+      .then((r) => setProfile((p) => (p && p.userId === r.data.userId ? { ...p, followersCount: r.data.followersCount } : p)))
+      .catch(() => {});
+  }, [isFollowing, targetId]);
 
-  const isFollowing = following.some((f) => f.userId === targetUserId);
-  const isOwnProfile =
-    currentUser?._id === targetUserId || currentUser?.userId === targetUserId;
+  useEffect(() => {
+    if (target) document.title = `${target.fullName || target.username} · Dailies`;
+    return () => {
+      document.title = "Dailies · Your film diary";
+    };
+  }, [target]);
 
-  const handleFollow = async () => {
-    if (!targetUserId) return;
-    try {
-      if (isFollowing) {
-        await dispatch(unfollowUser(targetUserId)).unwrap();
-        toast.success("Unfollowed user");
-      } else {
-        await dispatch(followUser(targetUserId)).unwrap();
-        toast.success("Following user!");
-      }
-    } catch {
-      toast.error("Failed to update follow status");
-    }
-  };
+  const movies = useMemo(() => profile?.movies || [], [profile]);
+  const reviews = useMemo(() => movies.filter((m) => m.review && m.review.trim()), [movies]);
+  const verdictCounts = useMemo(() => {
+    const c = {};
+    for (const m of movies) if (m.rating) c[m.rating] = (c[m.rating] || 0) + 1;
+    return c;
+  }, [movies]);
+  const rated = Object.values(verdictCounts).reduce((a, b) => a + b, 0);
+  const shownMovies = verdictFilter === "all" ? movies : movies.filter((m) => m.rating === verdictFilter);
 
-  if (profileLoading) {
-    return (
-      <div className="min-h-screen bg-[#0f0f0f] flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  // Visiting your own public URL → your full profile
+  if (myId && targetId && targetId === myId) return <Navigate to="/profile" replace />;
 
-  if (!viewedProfile) {
-    return (
-      <div className="min-h-screen bg-[#0f0f0f] flex items-center justify-center text-white">
-        <div className="text-center bg-[#1a1a1a] rounded-2xl p-12 max-w-md border border-gray-800">
-          <Lock className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold mb-2">Profile Not Available</h2>
-          <p className="text-gray-400 mb-6">
-            This profile is private or doesn't exist
-          </p>
-          <button
-            onClick={() => navigate(-1)}
-            className="px-6 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg font-semibold transition-all"
+  const authHref = `/auth?redirect=${encodeURIComponent(location.pathname)}`;
+  const actions = targetId && (
+    <div className="flex flex-wrap gap-2">
+      {isAuthenticated ? (
+        <>
+          <FollowButton userId={targetId} size="md" />
+          {canMessage && (
+          <Link
+            to={`/messages/${targetId}`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-5 py-2 text-sm font-bold text-white ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.12]"
           >
-            Go Back
-          </button>
+            <MessageCircle className="h-4 w-4" /> Message
+          </Link>
+          )}
+        </>
+      ) : (
+        <Link to={authHref} className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2 text-sm font-bold text-black hover:bg-white/90">
+          <UserPlus className="h-4 w-4" /> Log in to follow
+        </Link>
+      )}
+    </div>
+  );
+
+  const back = (
+    <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/social"))} className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-white/50 hover:text-white">
+      <ArrowLeft className="h-4 w-4" /> Back
+    </button>
+  );
+
+  if (status === "loading")
+    return (
+      <Shell>
+        <div className="mx-auto max-w-6xl px-5 pt-10 sm:px-8">
+          <div className="flex items-center gap-5">
+            <div className="h-24 w-24 animate-pulse rounded-full bg-white/[0.06] sm:h-28 sm:w-28" />
+            <div className="flex-1 space-y-3">
+              <div className="h-7 w-56 animate-pulse rounded-lg bg-white/[0.06]" />
+              <div className="h-4 w-36 animate-pulse rounded bg-white/[0.05]" />
+            </div>
+          </div>
+          <div className="mt-10 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {Array.from({ length: 12 }, (_, i) => (
+              <div key={i} className="aspect-[2/3] animate-pulse rounded-xl bg-white/[0.05]" />
+            ))}
+          </div>
         </div>
-      </div>
+      </Shell>
     );
-  }
 
-  const tabs = [
-    { id: "films", label: "Films", icon: Film },
-    { id: "reviews", label: "Reviews", icon: Star },
-    { id: "collections", label: "Collections", icon: List },
-  ];
+  if (status === "private" || status === "missing" || status === "error")
+    return (
+      <Shell>
+        <div className="mx-auto max-w-lg px-5 pt-10">
+          {back}
+          <div className="mt-6 rounded-3xl border border-white/[0.08] bg-white/[0.02] p-8 text-center">
+            {status === "private" && stub ? (
+              <>
+                <Avatar user={stub} size="h-20 w-20" textSize="text-2xl" className="mx-auto" />
+                <h1 className="mt-4 font-jakarta text-2xl font-extrabold tracking-[-0.02em]">{stub.fullName || stub.username}</h1>
+                <p className="text-[14px] text-white/45">@{stub.username}</p>
+                <div className="mx-auto mt-6 flex max-w-xs items-center gap-3 rounded-2xl bg-white/[0.04] p-4 text-left ring-1 ring-inset ring-white/[0.06]">
+                  <Lock className="h-5 w-5 shrink-0 text-white/50" />
+                  <p className="text-[13px] text-white/60">This profile is private. Their diary, lists and favourites are only visible to them.</p>
+                </div>
+                <div className="mt-6 flex justify-center">{actions}</div>
+              </>
+            ) : (
+              <>
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.05]">
+                  <UserX className="h-6 w-6 text-white/50" />
+                </div>
+                <h1 className="mt-4 font-jakarta text-xl font-bold">{status === "missing" ? "No one here" : "Couldn't load this profile"}</h1>
+                <p className="mt-1 text-sm text-white/45">
+                  {status === "missing" ? "This account doesn't exist or the link is wrong." : "Check your connection and try again."}
+                </p>
+                <div className="mt-6 flex justify-center gap-2">
+                  {status === "error" && (
+                    <button onClick={() => setAttempt((a) => a + 1)} className="cursor-pointer rounded-full bg-white px-5 py-2 text-sm font-semibold text-black">
+                      Try again
+                    </button>
+                  )}
+                  <Link to="/social" className="rounded-full bg-white/[0.06] px-5 py-2 text-sm font-semibold ring-1 ring-inset ring-white/10">
+                    Find people
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </Shell>
+    );
 
-  const ratingFilters = [
-    { id: "all", label: "All" },
-    { id: "skip", label: "Skip" },
-    { id: "timepass", label: "Timepass" },
-    { id: "go-for-it", label: "Go For It" },
-    { id: "perfection", label: "Perfection" },
-  ];
+  const p = profile;
+  const joined = p.joinedAt ? new Date(p.joinedAt).toLocaleDateString("en-IN", { month: "long", year: "numeric" }) : null;
+  const firstName = (p.fullName || p.username || "").split(" ")[0];
+  const counts = { diary: movies.length, reviews: reviews.length, favourites: p.favourites?.length || 0, lists: p.lists?.length || 0 };
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] text-white pb-6">
-      {/* Top Navigation */}
-      <div className="border-b border-gray-800 bg-[#0f0f0f]/95 backdrop-blur-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span className="font-medium">Back</span>
-          </button>
-        </div>
+    <Shell>
+      {/* Banner */}
+      <div className="relative h-40 overflow-hidden sm:h-52">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,rgba(244,63,94,0.35),transparent_60%),radial-gradient(ellipse_at_90%_20%,rgba(251,146,60,0.22),transparent_55%)]" />
+        {movies[0]?.poster && <img src={posterSrc(movies[0].poster, "w780")} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-2xl" />}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#060608]/40 to-[#060608]" />
+        <div className="relative mx-auto max-w-6xl px-5 pt-5 sm:px-8">{back}</div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
-          {/* Left Sidebar - Profile Card */}
-          <div className="lg:col-span-1">
-            <div className="bg-[#1a1a1a] rounded-2xl p-4 sm:p-6 border border-gray-800 lg:sticky lg:top-24">
-              {/* Profile Picture */}
-              <div className="flex justify-center mb-4">
-                {viewedProfile.profilePic ? (
-                  <img
-                    src={viewedProfile.profilePic}
-                    alt={viewedProfile.fullName || viewedProfile.username}
-                    className="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover border-4 border-gray-800"
-                  />
-                ) : (
-                  <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-4xl sm:text-5xl border-4 border-gray-800">
-                    {viewedProfile.fullName?.charAt(0).toUpperCase() ||
-                      viewedProfile.username?.charAt(0).toUpperCase() ||
-                      "U"}
-                  </div>
-                )}
-              </div>
-
-              {/* Name and Username */}
-              <div className="text-center mb-4 sm:mb-6">
-                <h2 className="text-lg sm:text-xl font-bold mb-1 break-words">
-                  {viewedProfile.fullName || viewedProfile.username}
-                </h2>
-                <p className="text-gray-400 text-sm break-all">
-                  @{viewedProfile.username}
-                </p>
-              </div>
-
-              {/* Stats */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-6 text-center">
-                <div>
-                  <div className="text-xl sm:text-2xl font-bold">
-                    {viewedProfile.moviesWatched || 0}
-                  </div>
-                  <div className="text-xs text-gray-400">Films</div>
-                </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-bold">
-                    {viewedProfile.followersCount || 0}
-                  </div>
-                  <div className="text-xs text-gray-400">Followers</div>
-                </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-bold">
-                    {viewedProfile.listsCount || 0}
-                  </div>
-                  <div className="text-xs text-gray-400">Lists</div>
-                </div>
-              </div>
-
-              {/* Followers/Following - Mobile Optimized */}
-              <div className="flex items-center justify-center gap-2 mb-4 sm:mb-6 text-xs sm:text-sm flex-wrap">
-                <div className="flex items-center gap-1">
-                  <Users className="w-3 h-3 sm:w-4 sm:h-4 text-gray-400" />
-                  <span className="font-semibold">
-                    {viewedProfile.followersCount || 0}
-                  </span>
-                  <span className="text-gray-400">Followers</span>
-                </div>
-                <span className="text-gray-600">•</span>
-                <div className="flex items-center gap-1">
-                  <span className="font-semibold">
-                    {viewedProfile.followingCount || 0}
-                  </span>
-                  <span className="text-gray-400">Following</span>
-                </div>
-              </div>
-
-              {/* Action Button */}
-              {!isOwnProfile && (
-                <button
-                  onClick={handleFollow}
-                  className={`w-full py-3 rounded-lg font-semibold transition-all text-sm sm:text-base ${
-                    isFollowing
-                      ? "bg-gray-700 hover:bg-gray-600 text-white"
-                      : "bg-white text-black hover:bg-gray-200"
-                  }`}
-                >
-                  {isFollowing ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <UserMinus className="w-4 h-4" />
-                      Unfollow
-                    </span>
-                  ) : (
-                    <span className="flex items-center justify-center gap-2">
-                      <UserPlus className="w-4 h-4" />
-                      Follow
-                    </span>
-                  )}
-                </button>
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        {/* Header */}
+        <div className="relative z-10 -mt-16 flex flex-col gap-5 sm:-mt-20 sm:flex-row sm:items-end">
+          <div className="w-fit self-start rounded-full bg-[#060608] p-1.5">
+            <Avatar user={p} size="h-28 w-28 sm:h-32 sm:w-32" textSize="text-4xl" />
+          </div>
+          <div className="min-w-0 flex-1 sm:pb-2">
+            <h1 className="font-jakarta text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">{p.fullName || p.username}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-white/50">
+              <span>@{p.username}</span>
+              {p.location && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5" /> {p.location}
+                </span>
+              )}
+              {joined && (
+                <span className="flex items-center gap-1">
+                  <CalendarDays className="h-3.5 w-3.5" /> Joined {joined}
+                </span>
               )}
             </div>
           </div>
+          <div className="sm:pb-2">{actions}</div>
+        </div>
 
-          {/* Main Content Area */}
-          <div className="lg:col-span-3">
-            {/* Tabs - Horizontal Scroll on Mobile */}
-            <div className="bg-[#1a1a1a] rounded-2xl border border-gray-800 mb-4 sm:mb-6 overflow-hidden">
-              <div className="flex items-center gap-2 p-2 overflow-x-auto scrollbar-hide">
-                {tabs.map((tab) => {
-                  const Icon = tab.icon;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg font-medium transition-all whitespace-nowrap flex-shrink-0 text-sm sm:text-base ${
-                        activeTab === tab.id
-                          ? "bg-[#2a2a2a] text-white"
-                          : "text-gray-400 hover:text-white hover:bg-[#222]"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span className="hidden sm:inline">{tab.label}</span>
-                      <span className="sm:hidden">{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+        {p.bio && <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-white/75">{p.bio}</p>}
+        {Array.isArray(p.interests) && p.interests.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {p.interests.map((i) => (
+              <span key={i} className="rounded-full bg-white/[0.05] px-3 py-1 text-[12.5px] font-medium text-white/70 ring-1 ring-inset ring-white/[0.08]">
+                {i}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Stats */}
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat value={p.moviesWatched ?? movies.length} label="Watched" />
+          <Stat value={reviews.length} label="Reviews" />
+          <Stat value={p.followersCount || 0} label="Followers" />
+          <Stat value={p.followingCount || 0} label="Following" />
+        </div>
+
+        {rated > 0 && (
+          <div className="mt-4 rounded-2xl bg-white/[0.02] p-4 ring-1 ring-inset ring-white/[0.06]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/40">{firstName}&apos;s verdicts</p>
+            <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-white/[0.05]">
+              {VERDICTS.map((v) =>
+                verdictCounts[v.value] ? <div key={v.value} className={v.bar} style={{ width: `${(verdictCounts[v.value] / rated) * 100}%` }} title={`${v.label}: ${verdictCounts[v.value]}`} /> : null,
+              )}
             </div>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-white/55">
+              {VERDICTS.filter((v) => verdictCounts[v.value]).map((v) => (
+                <span key={v.value}>
+                  {v.emoji} {v.label} <span className="text-white/35">{verdictCounts[v.value]}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
 
-            {/* Filter Pills - Horizontal Scroll on Mobile */}
-            {(activeTab === "films" || activeTab === "reviews") && (
-              <div className="flex items-center gap-2 mb-4 sm:mb-6 overflow-x-auto scrollbar-hide pb-2">
-                {ratingFilters.map((filter) => (
-                  <button
-                    key={filter.id}
-                    onClick={() => setActiveFilter(filter.id)}
-                    className={`px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex-shrink-0 ${
-                      activeFilter === filter.id
-                        ? filter.id === "perfection"
-                          ? "bg-purple-600 text-white"
-                          : filter.id === "go-for-it"
-                          ? "bg-green-600 text-white"
-                          : filter.id === "timepass"
-                          ? "bg-yellow-600 text-white"
-                          : filter.id === "skip"
-                          ? "bg-red-600 text-white"
-                          : "bg-white text-black"
-                        : "bg-[#1a1a1a] text-gray-400 hover:text-white border border-gray-800"
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                ))}
-              </div>
-            )}
+        {/* Tabs */}
+        <div className="sticky top-16 z-20 -mx-5 mt-10 border-b border-white/[0.08] bg-[#060608]/85 px-5 backdrop-blur-xl sm:-mx-8 sm:px-8">
+          <div role="tablist" className="flex gap-1 overflow-x-auto scrollbar-hide">
+            {TABS.map((t) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(t.id)}
+                  className={`relative flex shrink-0 cursor-pointer items-center gap-2 px-3.5 py-4 text-[14px] font-semibold transition-colors ${active ? "text-white" : "text-white/45 hover:text-white/80"}`}
+                >
+                  <t.icon className="h-4 w-4" />
+                  {t.label}
+                  {counts[t.id] > 0 && <span className={`rounded-full px-1.5 text-[11px] ${active ? "bg-white/15" : "bg-white/[0.06]"}`}>{counts[t.id]}</span>}
+                  {active && <motion.span layoutId="user-profile-tab" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-gradient-to-r from-rose-400 to-orange-300" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-            {/* Content Feed */}
-            <div className="space-y-4">
-              {/* FILMS TAB */}
-              {activeTab === "films" && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-                  {viewedProfile.movies && viewedProfile.movies.length > 0 ? (
-                    (() => {
-                      // Filter movies based on activeFilter
-                      const filteredMovies =
-                        activeFilter === "all"
-                          ? viewedProfile.movies
-                          : viewedProfile.movies.filter(
-                              (movie) => movie.rating === activeFilter
-                            );
-
-                      return filteredMovies.length > 0 ? (
-                        filteredMovies.map((movie) => (
-                          <div
-                            key={movie.id}
-                            onClick={() => navigate(`/details/${movie.id}`)}
-                            className="group cursor-pointer"
+        <div className="pt-8">
+          <AnimatePresence mode="wait">
+            <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+              {tab === "diary" &&
+                (movies.length === 0 ? (
+                  <EmptyState icon={Eye} title="Nothing logged yet" text={`${firstName} hasn't marked anything as watched.`} />
+                ) : (
+                  <>
+                    <div className="mb-5 flex flex-wrap gap-2">
+                      {[{ value: "all", label: "All", emoji: "" }, ...VERDICTS.filter((v) => verdictCounts[v.value])].map((v) => (
+                        <button
+                          key={v.value}
+                          onClick={() => setVerdictFilter(v.value)}
+                          className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition ${
+                            verdictFilter === v.value ? "bg-white text-black" : "bg-white/[0.05] text-white/60 ring-1 ring-inset ring-white/[0.08] hover:text-white"
+                          }`}
+                        >
+                          {v.emoji && `${v.emoji} `}
+                          {v.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6">
+                      {shownMovies.map((m) => {
+                        const v = verdictOf(m.rating);
+                        return (
+                          <PosterCard
+                            key={m.id}
+                            to={titlePath(m.id)}
+                            poster={posterSrc(m.poster)}
+                            title={m.title}
+                            badge={v && <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[12px] backdrop-blur" title={v.label}>{v.emoji}</span>}
                           >
-                            <div className="relative aspect-[2/3] rounded-lg overflow-hidden bg-gray-900 mb-2">
-                              <img
-                                src={movie.poster}
-                                alt={movie.title}
-                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                                loading="lazy"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-                                <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-3">
-                                  {movie.rating && (
-                                    <span
-                                      className={`inline-block px-2 py-1 rounded text-xs font-semibold ${
-                                        movie.rating === "perfection"
-                                          ? "bg-purple-600"
-                                          : movie.rating === "go-for-it"
-                                          ? "bg-green-600"
-                                          : movie.rating === "timepass" ||
-                                            movie.rating === "time-pass"
-                                          ? "bg-yellow-600"
-                                          : "bg-red-600"
-                                      }`}
-                                    >
-                                      {movie.rating === "perfection"
-                                        ? "Perfection"
-                                        : movie.rating === "go-for-it"
-                                        ? "Go For It"
-                                        : movie.rating === "timepass" ||
-                                          movie.rating === "time-pass"
-                                        ? "Timepass"
-                                        : "Skip"}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                            <h3 className="text-xs sm:text-sm font-medium truncate text-gray-300 group-hover:text-white transition-colors">
-                              {movie.title}
-                            </h3>
-                            {movie.year && (
-                              <p className="text-xs text-gray-500">
-                                {movie.year}
-                              </p>
-                            )}
+                            {m.watchedAt && <p className="text-[11.5px] text-white/35">{formatDistanceToNow(new Date(m.watchedAt), { addSuffix: true })}</p>}
+                          </PosterCard>
+                        );
+                      })}
+                    </div>
+                  </>
+                ))}
+
+              {tab === "reviews" &&
+                (reviews.length === 0 ? (
+                  <EmptyState icon={MessageSquareQuote} title="No reviews yet" text={`When ${firstName} writes about a film, it'll show up here.`} />
+                ) : (
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    {reviews.map((m) => {
+                      const v = verdictOf(m.rating);
+                      return (
+                        <Link key={m.id} to={titlePath(m.id)} className="group flex gap-4 rounded-2xl bg-white/[0.02] p-4 ring-1 ring-inset ring-white/[0.06] transition hover:bg-white/[0.04]">
+                          {m.poster ? (
+                            <img src={posterSrc(m.poster, "w185")} alt="" className="h-28 w-[74px] shrink-0 rounded-lg object-cover" />
+                          ) : (
+                            <div className="h-28 w-[74px] shrink-0 rounded-lg bg-white/[0.05]" />
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate font-jakarta font-semibold group-hover:text-rose-200">{m.title}</p>
+                            {v && <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold ring-1 ring-inset ${v.chip}`}>{v.emoji} {v.label}</span>}
+                            <p className="mt-2 line-clamp-4 text-[14px] leading-relaxed text-white/70">{m.review}</p>
                           </div>
-                        ))
-                      ) : (
-                        <div className="col-span-full bg-[#1a1a1a] rounded-2xl border border-gray-800 p-8 sm:p-16 text-center">
-                          <Film className="w-12 h-12 sm:w-16 sm:h-16 text-gray-600 mx-auto mb-4" />
-                          <p className="text-gray-400 text-base sm:text-lg font-medium">
-                            No {activeFilter === "all" ? "" : activeFilter}{" "}
-                            films yet.
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ))}
+
+              {tab === "favourites" &&
+                (!p.favourites?.length ? (
+                  <EmptyState icon={Heart} title="No favourites pinned" text={`${firstName} hasn't picked their all-time favourites yet.`} />
+                ) : (
+                  <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6">
+                    {p.favourites.map((f) => (
+                      <PosterCard key={f.movieId} to={titlePath(f.movieId)} poster={posterSrc(f.posterUrl)} title={f.movieTitle}>
+                        {f.movieYear && <p className="text-[11.5px] text-white/35">{f.movieYear}</p>}
+                      </PosterCard>
+                    ))}
+                  </div>
+                ))}
+
+              {tab === "lists" &&
+                (!p.lists?.length ? (
+                  <EmptyState icon={ListIcon} title="No public lists" text={`${firstName} hasn't shared any lists yet.`} />
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {p.lists.map((l) => (
+                      <Link key={l.listId} to={`/list/${l.listId}`} className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02] transition hover:border-white/20">
+                        <div className="relative h-28 overflow-hidden bg-white/[0.03]">
+                          {l.coverImage ? (
+                            <img src={posterSrc(l.coverImage, "w500")} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(244,63,94,0.2),transparent_70%)]">
+                              <ListIcon className="h-6 w-6 text-white/25" />
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                        </div>
+                        <div className="p-4">
+                          <p className="truncate font-jakarta font-semibold group-hover:text-rose-200">{l.name}</p>
+                          <p className="mt-0.5 text-[12px] text-white/40">
+                            {l.movieCount || 0} titles{l.updatedAt ? ` · updated ${formatDistanceToNow(new Date(l.updatedAt), { addSuffix: true })}` : ""}
                           </p>
                         </div>
-                      );
-                    })()
-                  ) : (
-                    <div className="col-span-full bg-[#1a1a1a] rounded-2xl border border-gray-800 p-8 sm:p-16 text-center">
-                      <Film className="w-12 h-12 sm:w-16 sm:h-16 text-gray-600 mx-auto mb-4" />
-                      <p className="text-gray-400 text-base sm:text-lg font-medium">
-                        No films watched yet.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* REVIEWS TAB */}
-              {activeTab === "reviews" && (
-                <>
-                  {viewedProfile.recentMovies &&
-                  viewedProfile.recentMovies.length > 0 ? (
-                    viewedProfile.recentMovies.map((movie, idx) => (
-                      <div
-                        key={movie.id || idx}
-                        className="bg-[#1a1a1a] rounded-2xl border border-gray-800 p-3 sm:p-4 hover:border-gray-700 transition-all group"
-                      >
-                        <div className="flex gap-3 sm:gap-4">
-                          {/* Movie Poster */}
-                          <div
-                            onClick={() => navigate(`/details/${movie.id}`)}
-                            className="flex-shrink-0 cursor-pointer"
-                          >
-                            <img
-                              src={movie.poster}
-                              alt={movie.title}
-                              className="w-20 h-28 sm:w-24 sm:h-36 object-cover rounded-lg group-hover:scale-105 transition-transform"
-                            />
-                          </div>
-
-                          {/* Movie Info */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between mb-2 gap-2">
-                              <div className="flex-1 min-w-0">
-                                <h3
-                                  onClick={() =>
-                                    navigate(`/details/${movie.id}`)
-                                  }
-                                  className="text-base sm:text-lg font-bold mb-1 hover:text-purple-400 cursor-pointer transition-colors line-clamp-2"
-                                >
-                                  {movie.title}
-                                </h3>
-                                <p className="text-xs sm:text-sm text-gray-400 mb-2">
-                                  Movie • {movie.year || "2025"}
-                                </p>
-                              </div>
-
-                              {/* Rating Badge */}
-                              {movie.rating && (
-                                <span
-                                  className={`px-2 sm:px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap flex-shrink-0 ${
-                                    movie.rating === "perfection"
-                                      ? "bg-purple-600 text-white"
-                                      : movie.rating === "go-for-it"
-                                      ? "bg-green-600 text-white"
-                                      : movie.rating === "timepass"
-                                      ? "bg-yellow-600 text-white"
-                                      : "bg-red-600 text-white"
-                                  }`}
-                                >
-                                  {movie.rating === "perfection"
-                                    ? "Perfection"
-                                    : movie.rating === "go-for-it"
-                                    ? "Go For It"
-                                    : movie.rating === "timepass"
-                                    ? "Timepass"
-                                    : "Skip"}
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Review Text */}
-                            {movie.review && (
-                              <p className="text-gray-300 text-xs sm:text-sm mb-3 line-clamp-2 sm:line-clamp-3">
-                                {movie.review}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="bg-[#1a1a1a] rounded-2xl border border-gray-800 p-8 sm:p-16 text-center">
-                      <Film className="w-12 h-12 sm:w-16 sm:h-16 text-gray-600 mx-auto mb-4" />
-                      <p className="text-gray-400 text-base sm:text-lg font-medium">
-                        No reviews yet
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
-
-              {/* COLLECTIONS TAB */}
-              {activeTab === "collections" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                  {viewedProfile.lists && viewedProfile.lists.length > 0 ? (
-                    viewedProfile.lists.map((list) => (
-                      <div
-                        key={list.listId}
-                        onClick={() => navigate(`/list/${list.listId}`)}
-                        className="bg-[#1a1a1a] rounded-2xl border border-gray-800 p-3 sm:p-4 hover:border-gray-700 transition-all cursor-pointer group"
-                      >
-                        <div className="flex gap-3 sm:gap-4">
-                          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gray-800 rounded-lg overflow-hidden flex-shrink-0">
-                            {list.coverImage ? (
-                              <img
-                                src={list.coverImage}
-                                alt={list.name}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-gray-600">
-                                <List className="w-6 h-6 sm:w-8 sm:h-8" />
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h3 className="font-bold text-base sm:text-lg mb-1 group-hover:text-purple-400 transition-colors line-clamp-1">
-                              {list.name}
-                            </h3>
-                            <p className="text-xs sm:text-sm text-gray-400 line-clamp-2 mb-2">
-                              {list.description || "No description"}
-                            </p>
-                            <span className="text-xs font-semibold bg-gray-800 px-2 py-1 rounded inline-block">
-                              {list.movieCount || 0} movies
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="col-span-full text-center py-8 sm:py-10 text-gray-500">
-                      No collections yet.
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
-
-      {/* Custom scrollbar styles */}
-      <style jsx>{`
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-      `}</style>
-    </div>
+    </Shell>
   );
 };
 

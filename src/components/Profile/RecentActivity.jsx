@@ -1,6 +1,7 @@
 import React from "react";
 import { Star, Film } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { titlePath } from "../../utils/media";
 
 const RecentActivity = ({ recentActivity = [] }) => {
   const navigate = useNavigate();
@@ -48,7 +49,7 @@ const RecentActivity = ({ recentActivity = [] }) => {
             <div className="flex gap-4">
               {poster && (
                 <div
-                  onClick={() => navigate(`/details/${movieId}`)}
+                  onClick={() => navigate(titlePath(movieId))}
                   className="flex-shrink-0 cursor-pointer"
                 >
                   <img
@@ -63,7 +64,7 @@ const RecentActivity = ({ recentActivity = [] }) => {
               )}
               <div className="flex-1">
                 <h3
-                  onClick={() => navigate(`/details/${movieId}`)}
+                  onClick={() => navigate(titlePath(movieId))}
                   className="text-lg font-bold mb-1 hover:text-purple-400 cursor-pointer transition-colors"
                 >
                   {title}

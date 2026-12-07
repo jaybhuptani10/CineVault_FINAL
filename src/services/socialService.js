@@ -1,6 +1,7 @@
 import axios from "axios";
+import { API_BASE } from "./baseUrl";
 
-const API_URL = import.meta.env.VITE_BACKEND_URL;
+const API_URL = API_BASE;
 
 // Get auth token
 const getAuthHeader = () => {
@@ -10,26 +11,11 @@ const getAuthHeader = () => {
 
 // ==================== USER SEARCH ====================
 export const searchUsers = async (query) => {
-  try {
-    console.log("🔍 Searching for:", query);
-    console.log("📍 API URL:", `${API_URL}/user/search?query=${query}`);
-    console.log(
-      "🔑 Token:",
-      localStorage.getItem("token") ? "Present" : "Missing",
-    );
-
-    const response = await axios.get(`${API_URL}/user/search?query=${query}`, {
-      headers: getAuthHeader(),
-    });
-
-    console.log("✅ Search response:", response.data);
-    return response.data;
-  } catch (error) {
-    console.error("❌ Search error:", error);
-    console.error("❌ Error response:", error.response?.data);
-    console.error("❌ Error status:", error.response?.status);
-    throw error;
-  }
+  const response = await axios.get(`${API_URL}/user/search`, {
+    params: { query },
+    headers: getAuthHeader(),
+  });
+  return response.data;
 };
 
 // ==================== FOLLOW SYSTEM ====================
@@ -41,7 +27,6 @@ export const followUser = async (targetUserId) => {
       headers: getAuthHeader(),
     },
   );
-  console.log(response.data);
   return response.data;
 };
 
@@ -76,7 +61,7 @@ export const getUserProfile = async (targetUserId) => {
 
 // ==================== ACTIVITY FEED ====================
 export const getFeed = async () => {
-  const response = await axios.get(`${API_URL}/feed`, {
+  const response = await axios.get(`${API_URL}/api/feed`, {
     headers: getAuthHeader(),
   });
   return response.data;

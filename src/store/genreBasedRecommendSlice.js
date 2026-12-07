@@ -29,7 +29,7 @@ const genreBasedRecommendSlice = createSlice({
 });
 
 import axios from "axios";
-const TMDB_V3_KEY = import.meta.env.VITE_TMDB_API_KEY;
+import { TMDB_API } from "../services/tmdb";
 
 // Async thunk to fetch genre-based recommendations
 export const fetchGenreBasedRecommendations = createAsyncThunk(
@@ -47,15 +47,11 @@ export const fetchGenreBasedRecommendations = createAsyncThunk(
       }
 
       // Then, fetch genre-based recommendations from TMDB directly
-      if (!TMDB_V3_KEY) {
-        return rejectWithValue("TMDB API Key missing");
-      }
 
       const tmdbResponse = await axios.get(
-        `https://api.themoviedb.org/3/movie/${seed.movieId}/recommendations`,
+        `${TMDB_API}/movie/${seed.movieId}/recommendations`,
         {
           params: {
-            api_key: TMDB_V3_KEY,
             language: "en-US",
             page: 1,
           },

@@ -1,7 +1,8 @@
 import axios from "axios";
+import { API_BASE } from "./baseUrl";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_BACKEND_URL,
+  baseURL: API_BASE,
   headers: {
     "Content-Type": "application/json",
   },
@@ -10,7 +11,7 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+    config.headers.Authorization = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
   }
   return config;
 });

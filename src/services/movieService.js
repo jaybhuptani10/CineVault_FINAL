@@ -1,6 +1,7 @@
 import axios from "axios";
+import { API_BASE } from "./baseUrl";
 
-const API = `${import.meta.env.VITE_BACKEND_URL}/movies`;
+const API = `${API_BASE}/movies`;
 
 export const addToWatchlist = async (movieData) => {
   const token = localStorage.getItem("token");
@@ -13,7 +14,6 @@ export const addToWatchlist = async (movieData) => {
 
 export const markAsWatched = async (movieData) => {
   const token = localStorage.getItem("token");
-  console.log("Calling markAsWatched with movieId:", movieData.movieId);
 
   const res = await axios.patch(
     `${API}/watched/${movieData.movieId}`,
@@ -22,7 +22,6 @@ export const markAsWatched = async (movieData) => {
       headers: { Authorization: `Bearer ${token}` },
     },
   );
-  console.log("Marked as watched:", res.data);
   return res.data;
 };
 
@@ -53,6 +52,16 @@ export const getUserMovies = async () => {
   });
   return res.data.movies;
 };
+export const toggleFavourite = async (movieId, isFavourite) => {
+  const token = localStorage.getItem("token");
+  const res = await axios.patch(
+    `${API}/favourite/${movieId}`,
+    { isFavourite },
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return res.data;
+};
+
 export const submitReview = async (movieId, reviewText, rating = null) => {
   const token = localStorage.getItem("token");
   const res = await axios.post(

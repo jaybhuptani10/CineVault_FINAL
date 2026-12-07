@@ -2,7 +2,7 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import apiClient from "../services/apiClient";
 
 import axios from "axios";
-const TMDB_V3_KEY = import.meta.env.VITE_TMDB_API_KEY;
+import { TMDB_API } from "../services/tmdb";
 
 export const fetchSearchRecommendations = createAsyncThunk(
   "searchRecommendations/fetch",
@@ -18,15 +18,11 @@ export const fetchSearchRecommendations = createAsyncThunk(
       }
 
       // 2. Fetch movies from TMDB
-      if (!TMDB_V3_KEY) {
-        return rejectWithValue("TMDB API Key missing");
-      }
 
       const tmdbResponse = await axios.get(
-        `https://api.themoviedb.org/3/search/movie`,
+        `${TMDB_API}/search/movie`,
         {
           params: {
-            api_key: TMDB_V3_KEY,
             query: query,
             include_adult: false,
             language: "en-US",

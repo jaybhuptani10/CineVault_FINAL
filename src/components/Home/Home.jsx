@@ -557,7 +557,7 @@ export default function Home() {
           <div className="lg:hidden">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="fixed bottom-6 right-6 z-50 bg-gradient-to-br from-purple-600 to-pink-600 rounded-full p-4 shadow-2xl hover:shadow-purple-500/50 transition-all active:scale-95 hover:scale-110"
+              className="fixed bottom-6 right-6 z-30 bg-gradient-to-br from-purple-600 to-pink-600 rounded-full p-4 shadow-2xl hover:shadow-purple-500/50 transition-all active:scale-95 hover:scale-110"
               aria-label="View Most Interested"
             >
               <Flame className="w-6 h-6" />
@@ -615,7 +615,7 @@ export default function Home() {
       </div>
 
       {/* Custom Styles */}
-      <style jsx>{`
+      <style>{`
         .scrollbar-hide::-webkit-scrollbar {
           display: none;
         }

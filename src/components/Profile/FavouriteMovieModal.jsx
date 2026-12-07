@@ -1,315 +1,204 @@
-import React, { useState, useEffect } from "react";
-import { Search, X, Plus, Star, Film, User } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Check, Film, Loader2, Plus, Search, Star, X } from "lucide-react";
 import axios from "axios";
+import { toast } from "react-toastify";
+import { useDispatch } from "react-redux";
 import { searchTMDB } from "../../services/TmdbService";
-import { fetchUserProfile } from "../../store/authSlice";
 import { fetchFavorites } from "../../store/favouriteMoviesSlice";
-import { useDispatch, useSelector } from "react-redux";
-import { ToastContainer, toast } from "react-toastify";
-// Controlled modal component. Use `isOpen` and `onClose` from parent.
-const FavoriteMovieModal = ({
-  isOpen,
-  onClose,
-  onAddFavorite,
-  existingFavorites = [],
-}) => {
+import Dialog from "../UI/Dialog";
+
+const MAX_FAVOURITES = 12;
+const poster = (p, size = "w342") => (!p ? null : p.startsWith("http") ? p.replace(/\/w\d+\//, `/${size}/`) : `https://image.tmdb.org/t/p/${size}${p}`);
+
+/**
+ * Pick favourite films for your profile.
+ * `suggestions`: films from your diary shown before you search ({ id, title, year, poster }).
+ */
+const FavoriteMovieModal = ({ isOpen, onClose, onAddFavorite, existingFavorites = [], suggestions = [] }) => {
   const dispatch = useDispatch();
-  const auth = useSelector((state) => state.auth);
+  const [query, setQuery] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const [added, setAdded] = useState(() => new Set());
+
+  // Saved favourites use `movieId`; keep a set of ids for quick "already added" checks
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    // If a token exists and we don't already have a user in store, fetch profile
-    if (token && !auth?.user) {
-      dispatch(fetchUserProfile());
-    }
-    // only run on mount or when auth.user changes
-  }, [dispatch, auth?.user]);
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
-  const [favorites, setFavorites] = useState(existingFavorites || []);
-  const [remoteResults, setRemoteResults] = useState([]);
-  const [addingId, setAddingId] = useState(null);
-  useEffect(() => {
-    // Debounced TMDB search when modal is open and query changes
-    const controller = new AbortController();
-
-    const searchMovies = async (query) => {
-      if (!query) {
-        setRemoteResults([]);
-        return;
-      }
-
-      setIsSearching(true);
-      try {
-        const rawResults = await searchTMDB(query);
-
-        // Filter to movies only and transform
-        const results = rawResults
-          .filter((r) => r.media_type === "movie")
-          .map((r) => ({
-            id: r.id,
-            title: r.title || r.name,
-            year: (r.release_date || "").split("-")[0] || "N/A",
-            poster: r.poster_path
-              ? `https://image.tmdb.org/t/p/w500${r.poster_path}`
-              : null,
-            rating: r.vote_average ? r.vote_average.toFixed(1) : undefined,
-          }));
-
-        setRemoteResults(results);
-        console.log("TMDB search results:", results);
-      } catch (err) {
-        if (err.name !== "CanceledError" && err.name !== "AbortError") {
-          console.error("TMDB search error:", err);
-        }
-      } finally {
-        setIsSearching(false);
-      }
-    };
-
-    const timer = setTimeout(() => {
-      if (isOpen && searchQuery.length > 0) searchMovies(searchQuery);
-    }, 300);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [searchQuery, isOpen]);
-  // Mock movie search results
-  const searchResults = [];
-
-  useEffect(() => {
-    // sync favorites when existingFavorites changes
-    setFavorites(existingFavorites || []);
+    setAdded(new Set((existingFavorites || []).map((f) => String(f.movieId ?? f.id))));
   }, [existingFavorites]);
 
   useEffect(() => {
     if (!isOpen) {
-      setSearchQuery("");
-      setIsSearching(false);
+      setQuery("");
+      setDebounced("");
+      setResults([]);
     }
   }, [isOpen]);
 
-  const handleSearch = (e) => {
-    const query = e.target.value;
-    setSearchQuery(query);
-    // isSearching is managed by the debounce effect, not here
-  };
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(query.trim()), 300);
+    return () => clearTimeout(t);
+  }, [query]);
 
-  const addToFavorites = async (movie) => {
-    // avoid duplicates
-    if (favorites.find((fav) => String(fav.id) === String(movie.id))) return;
-
-    setAddingId(movie.id);
-    try {
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        // Fallback when not logged in
-        setFavorites((prev) =>
-          prev.find((f) => String(f.id) === String(movie.id))
-            ? prev
-            : [...prev, movie]
+  useEffect(() => {
+    if (!isOpen || !debounced) {
+      setResults([]);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    searchTMDB(debounced)
+      .then((raw) => {
+        if (cancelled) return;
+        setResults(
+          (raw || [])
+            .filter((r) => r.media_type === "movie")
+            .map((r) => ({
+              id: r.id,
+              title: r.title || r.name,
+              year: (r.release_date || "").slice(0, 4),
+              poster: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : null,
+              rating: r.vote_count > 10 ? r.vote_average : null,
+            }))
+            // Films with artwork first (keeps search order otherwise)
+            .sort((a, b) => Number(!a.poster) - Number(!b.poster)),
         );
-        if (typeof onAddFavorite === "function") onAddFavorite(movie);
-        return;
-      }
+      })
+      .catch(() => !cancelled && setResults([]))
+      .finally(() => !cancelled && setSearching(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [debounced, isOpen]);
 
-      // Call the correct favorites API endpoint
-      const res = await axios.post(
-        `/user/favorites`,
-        {
-          movieId: String(movie.id),
-          movieTitle: movie.title,
-          posterUrl: movie.poster || "",
-          movieYear: movie.year || "",
-          color: "from-blue-600 to-purple-600", // Default color
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+  const items = debounced ? results : suggestions;
+  const remaining = MAX_FAVOURITES - added.size;
 
-      console.log("Favourite added:", res.data);
-      toast.success("Added to favourites ❤️");
-
-      // Refresh favorites from server
+  const add = async (movie) => {
+    const id = String(movie.id);
+    if (added.has(id) || busyId) return;
+    if (remaining <= 0) return toast.info(`You can pin up to ${MAX_FAVOURITES} favourites`);
+    setBusyId(id);
+    try {
+      await axios.post("/user/favorites", {
+        movieId: id,
+        movieTitle: movie.title,
+        posterUrl: movie.poster || "",
+        movieYear: movie.year || "",
+      });
+      setAdded((s) => new Set(s).add(id));
       dispatch(fetchFavorites());
-
-      // Update local state
-      setFavorites((prev) =>
-        prev.find((f) => String(f.id) === String(movie.id))
-          ? prev
-          : [...prev, movie]
-      );
-
-      // Call parent callback
-      if (typeof onAddFavorite === "function") onAddFavorite(movie);
+      onAddFavorite?.(movie);
+      toast.success(`${movie.title} added to favourites`);
     } catch (error) {
-      console.error("Error adding favorite movie:", error);
-      toast.error(error.response?.data?.error || "Failed to add favourite ❌");
+      toast.error(error.response?.data?.error || "Couldn't add that film");
     } finally {
-      setAddingId(null);
+      setBusyId(null);
     }
   };
 
-  const filteredResults =
-    searchQuery.length > 0
-      ? searchResults.filter((movie) =>
-          movie.title.toLowerCase().includes(searchQuery.toLowerCase())
-        )
-      : [];
-
-  if (!isOpen) return null;
+  const heading = useMemo(() => {
+    if (debounced) return searching ? "Searching…" : `${results.length} result${results.length === 1 ? "" : "s"}`;
+    return suggestions.length ? "From your diary" : null;
+  }, [debounced, searching, results.length, suggestions.length]);
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn">
-      <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-3xl w-full max-w-2xl max-h-[80vh] overflow-hidden shadow-2xl border border-slate-700/50 animate-slideUp">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-700/50">
-          <div className="flex items-center gap-3">
-            <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-2.5 rounded-xl">
-              <Film className="w-5 h-5 text-white" />
-            </div>
-            <h3 className="text-2xl font-bold text-white">
-              Add Favorite Movie
-            </h3>
-          </div>
-          <button
-            onClick={() => {
-              if (typeof onClose === "function") onClose();
-              setSearchQuery("");
-            }}
-            className="text-gray-400 hover:text-white transition-colors p-2 hover:bg-slate-700/50 rounded-xl"
-          >
-            <X className="w-6 h-6" />
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      title="Add favourites"
+      subtitle="Pin the films that define your taste."
+      width="max-w-2xl"
+      footer={
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-[13px] text-white/45">
+            {added.size} pinned{remaining > 0 ? ` · ${remaining} spots left` : " · that's the max"}
+          </p>
+          <button onClick={onClose} className="h-10 cursor-pointer rounded-full bg-white px-6 text-sm font-semibold text-black transition hover:bg-white/90">
+            Done
           </button>
         </div>
-
-        {/* Search Input */}
-        <div className="p-6 border-b border-slate-700/50">
-          <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search for a movie..."
-              value={searchQuery}
-              onChange={handleSearch}
-              className="w-full bg-slate-900/50 border border-slate-700 rounded-2xl pl-12 pr-4 py-4 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
-              autoFocus
-            />
-          </div>
+      }
+    >
+      <div className="sticky top-0 z-10 bg-[#101014] px-6 pb-4 pt-5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-white/35" />
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search for a film…"
+            aria-label="Search for a film"
+            className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.03] pl-11 pr-11 text-[15px] text-white placeholder-white/25 transition focus:border-white/25 focus:bg-white/[0.06] focus:outline-none focus:ring-4 focus:ring-rose-500/15"
+          />
+          {searching ? (
+            <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-white/40" />
+          ) : query ? (
+            <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-white/40 hover:bg-white/10 hover:text-white">
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
         </div>
-
-        {/* Search Results */}
-        <div className="p-6 overflow-y-auto max-h-[50vh]">
-          {isSearching ? (
-            <div className="text-center py-12">
-              <div className="animate-spin w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full mx-auto mb-4" />
-              <p className="text-gray-400">Searching...</p>
-            </div>
-          ) : !searchQuery || searchQuery.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="bg-slate-800/50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Search className="w-10 h-10 text-gray-500" />
-              </div>
-              <p className="text-gray-400 text-lg">
-                Start typing to search movies
-              </p>
-            </div>
-          ) : remoteResults.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="bg-slate-800/50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Film className="w-10 h-10 text-gray-500" />
-              </div>
-              <p className="text-gray-400 text-lg">No movies found</p>
-              <p className="text-gray-500 text-sm mt-2">
-                Try a different search term
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {remoteResults.map((movie) => {
-                const isAdded = favorites.some(
-                  (fav) => String(fav.id) === String(movie.id)
-                );
-                return (
-                  <div
-                    key={movie.id}
-                    className="flex items-center gap-4 p-4 bg-slate-800/40 hover:bg-slate-800/60 rounded-2xl transition-all duration-300 border border-slate-700/30 hover:border-slate-600/50 group"
-                  >
-                    <div className="w-16 h-24 rounded-xl flex-shrink-0 shadow-lg">
-                      <img src={movie.poster} alt={movie.title} />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="text-white font-semibold text-lg mb-1">
-                        {movie.title}
-                      </h4>
-                      <div className="flex items-center gap-3 text-sm">
-                        <span className="text-gray-400">{movie.year}</span>
-                        <span className="flex items-center gap-1 text-yellow-500">
-                          <Star className="w-4 h-4" fill="currentColor" />
-                          {movie.rating}
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => {
-                        if (!isAdded && addingId !== movie.id)
-                          addToFavorites(movie);
-                      }}
-                      disabled={isAdded || addingId === movie.id}
-                      className={`${
-                        isAdded || addingId === movie.id
-                          ? "bg-slate-700 text-gray-500 cursor-not-allowed"
-                          : "bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white hover:shadow-lg hover:shadow-orange-500/30"
-                      } p-3 rounded-xl transition-all duration-300 flex-shrink-0 flex items-center justify-center`}
-                    >
-                      {addingId === movie.id ? (
-                        <svg
-                          className="w-5 h-5 animate-spin text-white"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                            fill="none"
-                          />
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                          />
-                        </svg>
-                      ) : isAdded ? (
-                        <span className="text-sm font-medium px-2">Added</span>
-                      ) : (
-                        <Plus className="w-5 h-5" />
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        {heading && <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.14em] text-white/35">{heading}</p>}
       </div>
 
-      <style>{`
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fadeIn { animation: fadeIn 0.2s ease-out; }
-        .animate-slideUp { animation: slideUp 0.3s ease-out; }
-      `}</style>
-    </div>
+      <div className="px-6 pb-6">
+        {debounced && !searching && results.length === 0 ? (
+          <div className="flex flex-col items-center py-14 text-center">
+            <Film className="h-8 w-8 text-white/20" />
+            <p className="mt-3 font-semibold">No films found</p>
+            <p className="mt-1 text-sm text-white/45">Try another title or spelling.</p>
+          </div>
+        ) : !debounced && suggestions.length === 0 ? (
+          <div className="flex flex-col items-center py-14 text-center">
+            <Search className="h-8 w-8 text-white/20" />
+            <p className="mt-3 font-semibold">Search for a film you love</p>
+            <p className="mt-1 text-sm text-white/45">Classics, guilty pleasures, comfort watches. Anything goes.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4">
+            {items.map((m) => {
+              const id = String(m.id);
+              const isAdded = added.has(id);
+              const busy = busyId === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => add(m)}
+                  disabled={isAdded || busy}
+                  aria-pressed={isAdded}
+                  aria-label={isAdded ? `${m.title} is a favourite` : `Add ${m.title} to favourites`}
+                  className="group cursor-pointer text-left disabled:cursor-default"
+                >
+                  <div className={`relative aspect-[2/3] overflow-hidden rounded-xl bg-white/[0.04] ring-1 transition ${isAdded ? "ring-2 ring-rose-400" : "ring-white/[0.08] group-hover:ring-white/30"}`}>
+                    {m.poster ? (
+                      <img src={poster(m.poster)} alt="" loading="lazy" className={`h-full w-full object-cover transition duration-300 ${isAdded ? "opacity-60" : "group-hover:scale-105"}`} />
+                    ) : (
+                      <div className="flex h-full items-center justify-center p-2 text-center text-[12px] text-white/30">{m.title}</div>
+                    )}
+                    <span
+                      className={`absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full shadow-lg transition ${
+                        isAdded ? "bg-rose-500 text-white" : "bg-black/70 text-white opacity-0 backdrop-blur group-hover:opacity-100"
+                      }`}
+                    >
+                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : isAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    </span>
+                    {m.rating ? (
+                      <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold backdrop-blur">
+                        <Star className="h-3 w-3 fill-amber-300 text-amber-300" /> {Number(m.rating).toFixed(1)}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-2 line-clamp-1 text-[13px] font-semibold text-white/85">{m.title}</p>
+                  {m.year && <p className="text-[12px] text-white/40">{m.year}</p>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </Dialog>
   );
 };
 

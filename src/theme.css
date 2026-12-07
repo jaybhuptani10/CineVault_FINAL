@@ -1,4 +1,4 @@
-/* CineVault Theme - CSS Variables Only */
+/* Dailies Theme - CSS Variables Only */
 /* These variables can be used alongside Tailwind classes */
 
 :root {
@@ -28,6 +28,52 @@
 
 .font-inter {
   font-family: var(--font-ui);
+}
+
+.font-playfair {
+  font-family: 'Playfair Display', serif;
+}
+
+/* Modern UI sans (auth & new surfaces) */
+.font-jakarta {
+  font-family: 'Plus Jakarta Sans', var(--font-ui), sans-serif;
+}
+
+/* Dailies brand */
+.font-brand {
+  font-family: 'Baloo 2', var(--font-body), sans-serif;
+}
+
+/* Logo micro-interaction: the page wiggles and the corner peels on hover */
+.dailies-page {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-8deg);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.dailies-peel {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  transition: transform 0.35s ease;
+}
+.dailies-dot {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.dailies-logo:hover .dailies-page {
+  transform: rotate(-14deg) scale(1.06);
+}
+.dailies-logo:hover .dailies-peel {
+  transform: scale(1.35);
+}
+.dailies-logo:hover .dailies-dot {
+  transform: translate(-50%, -0.12em);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dailies-page,
+  .dailies-peel,
+  .dailies-dot {
+    transition: none;
+  }
 }
 
 /* Custom scrollbar for red theme */

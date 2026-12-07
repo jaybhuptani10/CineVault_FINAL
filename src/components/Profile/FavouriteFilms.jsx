@@ -4,6 +4,7 @@ import axios from "axios";
 import { useDispatch } from "react-redux";
 import { fetchFavorites } from "../../store/favouriteMoviesSlice";
 import { useNavigate } from "react-router-dom";
+import { titlePath } from "../../utils/media";
 
 const FavouriteFilms = ({ setShowAddFavoriteModal, favoriteFilms }) => {
   const dispatch = useDispatch();
@@ -23,10 +24,9 @@ const FavouriteFilms = ({ setShowAddFavoriteModal, favoriteFilms }) => {
 
     try {
       setDeletingId(id);
-      const res = await axios.delete(`/user/favorites/${id}`, {
+      await axios.delete(`/user/favorites/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      console.log("remove favorite response:", res?.data);
 
       dispatch(fetchFavorites());
     } catch (err) {
@@ -80,7 +80,7 @@ const FavouriteFilms = ({ setShowAddFavoriteModal, favoriteFilms }) => {
                 <div key={id} className="group relative">
                   {/* Poster */}
                   <div
-                    onClick={() => navigate(`/details/${film.movieId}`)}
+                    onClick={() => navigate(titlePath(film.movieId))}
                     className="relative aspect-[2/3] rounded-lg overflow-hidden bg-gray-900 mb-2 cursor-pointer"
                   >
                     {film.posterUrl ? (

@@ -44,7 +44,6 @@ export const fetchUserMovies = createAsyncThunk(
       const res = await axios.get("/movies/mine", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      console.log("Fetched user movies:", res.data);
       return res.data.movies; // check structure
     } catch (err) {
       return rejectWithValue(err.response?.data || err.message);

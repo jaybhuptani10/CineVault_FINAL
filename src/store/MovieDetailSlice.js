@@ -1,15 +1,12 @@
 // api/tmdbApi.js
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { TMDB_API } from "../services/tmdb";
 
 export const tmdbApi = createApi({
   reducerPath: "tmdbApi",
   baseQuery: fetchBaseQuery({
-    baseUrl: "https://api.themoviedb.org/3/",
+    baseUrl: `${TMDB_API}/`,
     prepareHeaders: (headers) => {
-      const token = import.meta.env.VITE_TMDB_BEARER_TOKEN;
-      if (token) {
-        headers.set("Authorization", `Bearer ${token}`);
-      }
       headers.set("accept", "application/json");
       return headers;
     },
@@ -55,6 +52,44 @@ export const tmdbApi = createApi({
     getTopRatedMovies: builder.query({
       query: (page = 1) => `movie/top_rated?language=en-US&page=${page}`,
     }),
+    // Flexible list: pass any TMDB /discover/movie params (dates, language, sort, page)
+    discoverMovies: builder.query({
+      query: (params = {}) =>
+        `discover/movie?${new URLSearchParams({
+          language: "en-US",
+          include_adult: "false",
+          ...params,
+        })}`,
+    }),
+    // Everything the movie page needs in one request
+    getMovieFull: builder.query({
+      query: (movieId) =>
+        `movie/${movieId}?language=en-US&append_to_response=credits,videos,watch/providers,recommendations,similar,keywords,release_dates`,
+    }),
+    // ---- TV ----
+    discoverTv: builder.query({
+      query: (params = {}) =>
+        `discover/tv?${new URLSearchParams({
+          language: "en-US",
+          include_adult: "false",
+          ...params,
+        })}`,
+    }),
+    getTvDetails: builder.query({
+      query: (tvId) =>
+        `tv/${tvId}?language=en-US&append_to_response=credits,videos,watch/providers,recommendations,content_ratings`,
+    }),
+    getTvSeason: builder.query({
+      query: ({ tvId, season }) => `tv/${tvId}/season/${season}?language=en-US`,
+    }),
+    // ---- People & collections ----
+    getPersonDetails: builder.query({
+      query: (personId) =>
+        `person/${personId}?language=en-US&append_to_response=combined_credits,external_ids`,
+    }),
+    getCollection: builder.query({
+      query: (collectionId) => `collection/${collectionId}?language=en-US`,
+    }),
   }),
 });
 
@@ -72,4 +107,11 @@ export const {
   useGetNowPlayingMoviesQuery,
   useGetUpcomingMoviesQuery,
   useGetTopRatedMoviesQuery,
+  useDiscoverMoviesQuery,
+  useDiscoverTvQuery,
+  useGetTvDetailsQuery,
+  useGetMovieFullQuery,
+  useGetTvSeasonQuery,
+  useGetPersonDetailsQuery,
+  useGetCollectionQuery,
 } = tmdbApi;

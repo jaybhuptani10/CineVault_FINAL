@@ -295,19 +295,35 @@ const SearchModal = ({ isOpen, onClose, onNavigate }) => {
 const SearchBar = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const navigate = useNavigate();
+  const isMac =
+    typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
+  // ⌨️ Ctrl/⌘ + K opens search from anywhere
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsModalOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <>
       <button
         onClick={() => setIsModalOpen(true)}
-        className="relative z-10 p-2 rounded-full bg-white/10 backdrop-blur-md hover:bg-white/20 transition-all duration-300 group"
-        aria-label="Open search"
+        className="group relative z-10 flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/5 px-2.5 text-gray-400 backdrop-blur-md transition-all duration-300 hover:border-white/20 hover:bg-white/10 hover:text-white lg:w-64 lg:px-4 cursor-pointer"
+        aria-label="Search films and people"
       >
-        <Search
-          size={24}
-          color="#fff"
-          className="group-hover:scale-110 transition-transform"
-        />
+        <Search size={18} className="shrink-0 text-white transition-transform group-hover:scale-110" />
+        <span className="hidden flex-1 text-left text-sm lg:inline">
+          Search films, people…
+        </span>
+        <kbd className="hidden rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-sans text-[11px] text-gray-400 lg:inline">
+          {isMac ? "⌘K" : "Ctrl K"}
+        </kbd>
       </button>
 
       <SearchModal
@@ -316,7 +332,7 @@ const SearchBar = () => {
         onNavigate={(path) => navigate(path)}
       />
 
-      <style jsx>{`
+      <style>{`
         @keyframes fadeIn {
           from {
             opacity: 0;

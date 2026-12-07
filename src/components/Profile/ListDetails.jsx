@@ -21,6 +21,7 @@ import {
   uploadListCover,
 } from "../../services/listService";
 import { toast } from "react-toastify";
+import { titlePath } from "../../utils/media";
 
 const ListDetails = () => {
   const { listId } = useParams();
@@ -212,7 +213,7 @@ const ListDetails = () => {
   };
 
   const handleMovieClick = (movieId) => {
-    navigate(`/details/${movieId}`);
+    navigate(titlePath(movieId));
   };
 
   if (loading) {

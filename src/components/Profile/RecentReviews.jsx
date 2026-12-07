@@ -1,6 +1,7 @@
 import React from "react";
 import { Star, MessageSquare, ThumbsUp, Calendar } from "lucide-react";
 import { Link } from "react-router-dom";
+import { titlePath } from "../../utils/media";
 
 const RecentReviews = ({ reviews = [] }) => {
   // Filter for movie reviews
@@ -110,7 +111,7 @@ const RecentReviews = ({ reviews = [] }) => {
             return (
               <Link
                 key={rev.PK ?? rev.SK ?? rev.movieId ?? idx}
-                to={movieId ? `/movie/${movieId}` : "#"}
+                to={movieId ? titlePath(movieId) : "#"}
                 className="block group"
               >
                 <div

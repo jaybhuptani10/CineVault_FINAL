@@ -1,21 +1,19 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import apiClient from "../services/apiClient";
 import axios from "axios";
+import { TMDB_API } from "../services/tmdb";
 
-const TMDB_V3_KEY = import.meta.env.VITE_TMDB_API_KEY;
 
 export const fetchMostInterested = createAsyncThunk(
   "interest/fetchMostInterested",
   async (_, { rejectWithValue }) => {
     try {
       // 1. Fetch Upcoming from TMDB (Client Side)
-      if (!TMDB_V3_KEY) throw new Error("TMDB Key Missing");
 
       const tmdbResponse = await axios.get(
-        `https://api.themoviedb.org/3/movie/upcoming`,
+        `${TMDB_API}/movie/upcoming`,
         {
           params: {
-            api_key: TMDB_V3_KEY,
             language: "en-US",
             page: 1,
             region: "IN",
@@ -23,7 +21,11 @@ export const fetchMostInterested = createAsyncThunk(
         },
       );
 
-      const movies = tmdbResponse.data.results || [];
+      // TMDB's "upcoming" list includes films that already released; keep only future ones
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const movies = (tmdbResponse.data.results || []).filter(
+        (m) => m.release_date && m.release_date > todayStr,
+      );
       const movieIds = movies.map((m) => m.id);
 
       if (movieIds.length === 0) return [];

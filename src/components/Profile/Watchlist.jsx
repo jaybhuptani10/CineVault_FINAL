@@ -1,6 +1,7 @@
 import React from "react";
 import { Eye, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
+import { titlePath } from "../../utils/media";
 
 const Watchlist = ({ watchlist = [] }) => {
   // Filter for watchlist items
@@ -99,7 +100,7 @@ const Watchlist = ({ watchlist = [] }) => {
               return (
                 <Link
                   key={key}
-                  to={`/movie/${movieId}`}
+                  to={titlePath(movieId)}
                   className="group relative aspect-[2/3] rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 animate-slideInUp"
                   style={{ animationDelay: `${index * 0.1}s` }}
                 >

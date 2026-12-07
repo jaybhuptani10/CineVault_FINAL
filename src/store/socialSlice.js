@@ -207,7 +207,9 @@ const socialSlice = createSlice({
       })
       .addCase(getFeed.fulfilled, (state, action) => {
         state.feedLoading = false;
-        state.feed = action.payload;
+        // Backend responds with { feed: [...] }
+        const payload = action.payload;
+        state.feed = Array.isArray(payload) ? payload : payload?.feed || [];
         state.lastFeedFetch = Date.now();
       })
       .addCase(getFeed.rejected, (state, action) => {

@@ -1,8 +1,8 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
 import api from "../services/apiClient";
+import { TMDB_API } from "../services/tmdb";
 
-const TMDB_V3_KEY = import.meta.env.VITE_TMDB_API_KEY;
 
 // Async thunk to fetch recommendations because you watched
 export const fetchRecommendationsBecauseYouWatched = createAsyncThunk(
@@ -21,21 +21,16 @@ export const fetchRecommendationsBecauseYouWatched = createAsyncThunk(
 
       // Then, fetch recommendations from TMDB using the seed movieId
 
-      if (!TMDB_V3_KEY) {
-        return rejectWithValue("TMDB v3 API key missing");
-      }
 
       const recommendationsResponse = await axios.get(
-        `https://api.themoviedb.org/3/movie/${seed.movieId}/recommendations`,
+        `${TMDB_API}/movie/${seed.movieId}/recommendations`,
         {
           params: {
-            api_key: TMDB_V3_KEY,
             language: "en-US",
             page: 1,
           },
         },
       );
-      console.log(recommendationsResponse.data.results);
       return {
         seed,
         recommendations: recommendationsResponse.data.results,

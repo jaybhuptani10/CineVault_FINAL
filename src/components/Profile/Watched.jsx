@@ -1,6 +1,7 @@
 import React from "react";
 import { Film, Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { titlePath } from "../../utils/media";
 
 const Watched = ({ activeFilmTab, movies = [] }) => {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ const Watched = ({ activeFilmTab, movies = [] }) => {
           {filteredMovies.map((movie, idx) => (
             <div
               key={movie.movieId || idx}
-              onClick={() => navigate(`/details/${movie.movieId}`)}
+              onClick={() => navigate(titlePath(movie.movieId))}
               className="group cursor-pointer"
             >
               <div className="relative aspect-[2/3] rounded-lg overflow-hidden bg-gray-900 mb-2">
