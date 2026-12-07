@@ -59,9 +59,9 @@ const PersonDetails = () => {
   const [media, setMedia] = useState("all");
 
   useEffect(() => {
-    if (p?.name) document.title = `${p.name} · Dailies`;
+    if (p?.name) document.title = `${p.name} · philmyyshitt`;
     return () => {
-      document.title = "Dailies · Your film diary";
+      document.title = "philmyyshitt · Your film diary";
     };
   }, [p?.name]);
 

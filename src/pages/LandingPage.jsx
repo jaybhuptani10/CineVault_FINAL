@@ -399,7 +399,7 @@ const FeatureBento = ({ movies }) => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-white/10 bg-black/40 px-4 py-3 font-mono text-xs sm:text-sm text-gray-400">
             <Link2 className="h-4 w-4 shrink-0 text-red-400" />
-            <span className="truncate">dailies.app/list/90s-bollywood-classics</span>
+            <span className="truncate">philmyyshitt.app/list/90s-bollywood-classics</span>
             <span className="ml-auto hidden shrink-0 rounded-md bg-white/10 px-2 py-1 font-sans text-[11px] font-semibold text-white sm:inline">
               Copy
             </span>
@@ -508,7 +508,7 @@ const LandingPage = () => {
               onClick={primaryAction}
               className="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-red-600 to-rose-600 px-8 py-4 text-base font-bold text-white shadow-[0_10px_40px_-10px_rgba(220,38,38,0.8)] transition hover:from-red-500 hover:to-rose-500 hover:shadow-[0_10px_50px_-6px_rgba(220,38,38,0.9)] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
-              {auth.user ? "Open your dailies" : "Start your film diary, it's free"}
+              {auth.user ? "Open your diary" : "Start your film diary, it's free"}
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </button>
             <button
@@ -573,7 +573,7 @@ const LandingPage = () => {
             eyebrow="Features"
             title="Everything a film lover"
             accent="needs."
-            sub="From first-day-first-show plans to the review you can't stop thinking about, Dailies keeps it all together."
+            sub="From first-day-first-show plans to the review you can't stop thinking about, philmyyshitt keeps it all together."
           />
           <FeatureBento movies={bentoMovies} />
         </div>
@@ -687,7 +687,7 @@ const LandingPage = () => {
               onClick={primaryAction}
               className="group mt-10 inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-9 py-4 text-base sm:text-lg font-bold text-black transition hover:bg-red-50 hover:shadow-[0_10px_50px_-10px_rgba(255,255,255,0.6)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
-              {auth.user ? "Open your dailies" : "Create your free account"}
+              {auth.user ? "Open your diary" : "Create your free account"}
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </button>
           </div>
@@ -698,7 +698,7 @@ const LandingPage = () => {
       <footer className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           <div>
-            <Link to="/" aria-label="Dailies home" className="inline-flex">
+            <Link to="/" aria-label="philmyyshitt home" className="inline-flex">
               <Logo size={34} />
             </Link>
             <p className="mt-3 max-w-sm text-sm text-gray-500">
@@ -715,7 +715,7 @@ const LandingPage = () => {
         </div>
         <div className="border-t border-white/5">
           <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-gray-600 sm:px-6 lg:px-8">
-            © {new Date().getFullYear()} Dailies. Film data and images from{" "}
+            © {new Date().getFullYear()} philmyyshitt. Film data and images from{" "}
             <a
               href="https://www.themoviedb.org/"
               target="_blank"

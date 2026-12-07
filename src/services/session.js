@@ -2,8 +2,8 @@
 import store from "../store/store";
 import { logout } from "../store/authSlice";
 
-export const SESSION_EXPIRED_EVENT = "dailies:session-expired";
-const EXPIRED_FLAG = "dailies:session-expired";
+export const SESSION_EXPIRED_EVENT = "philmyyshitt:session-expired";
+const EXPIRED_FLAG = "philmyyshitt:session-expired";
 
 /** True if the last login ended because the session expired (until the next login). */
 export const sessionJustExpired = () => {
@@ -50,9 +50,9 @@ const handleUnauthorized = (error) => {
 /** Attach the 401 handler to one or more axios instances (only once each). */
 export function installSessionHandling(...instances) {
   for (const instance of instances) {
-    if (instance.__dailiesSession) continue;
+    if (instance.__brandSession) continue;
     instance.interceptors.response.use((r) => r, handleUnauthorized);
-    instance.__dailiesSession = true;
+    instance.__brandSession = true;
   }
 }
 

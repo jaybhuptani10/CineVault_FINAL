@@ -128,10 +128,10 @@ const Messages = () => {
   }, []);
 
   useEffect(() => {
-    document.title = "Messages · Dailies";
+    document.title = "Messages · philmyyshitt";
     loadConversations();
     return () => {
-      document.title = "Dailies · Your film diary";
+      document.title = "philmyyshitt · Your film diary";
     };
   }, [loadConversations]);
 

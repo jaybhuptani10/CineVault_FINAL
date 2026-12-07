@@ -6,11 +6,11 @@ import Avatar from "../UI/Avatar";
 
 // Share "vibes": a card style + the message that goes with the link
 const VIBES = [
-  { id: "filmi", label: "Filmi", emoji: "🎬", card: "from-rose-500 via-red-600 to-orange-500", message: "Picture abhi baaki hai! Here's everything I've been watching on Dailies 🎬" },
-  { id: "critic", label: "Critic", emoji: "🧐", card: "from-indigo-500 via-violet-600 to-fuchsia-600", message: "Honest verdicts on every film I watch. Follow my diary on Dailies 🧐" },
-  { id: "binge", label: "Binge", emoji: "🍿", card: "from-amber-400 via-orange-500 to-red-600", message: "My watchlist is longer than a Karan Johar wedding. See it on Dailies 🍿" },
-  { id: "classic", label: "Classic", emoji: "📼", card: "from-emerald-500 via-teal-600 to-cyan-700", message: "90s kid, Bollywood heart. My film diary lives on Dailies 📼" },
-  { id: "late", label: "Late night", emoji: "🌙", card: "from-slate-700 via-sky-800 to-indigo-900", message: "One more episode, they said. Here's my film & TV diary on Dailies 🌙" },
+  { id: "filmi", label: "Filmi", emoji: "🎬", card: "from-rose-500 via-red-600 to-orange-500", message: "Picture abhi baaki hai! Here's everything I've been watching on philmyyshitt 🎬" },
+  { id: "critic", label: "Critic", emoji: "🧐", card: "from-indigo-500 via-violet-600 to-fuchsia-600", message: "Honest verdicts on every film I watch. Follow my diary on philmyyshitt 🧐" },
+  { id: "binge", label: "Binge", emoji: "🍿", card: "from-amber-400 via-orange-500 to-red-600", message: "My watchlist is longer than a Karan Johar wedding. See it on philmyyshitt 🍿" },
+  { id: "classic", label: "Classic", emoji: "📼", card: "from-emerald-500 via-teal-600 to-cyan-700", message: "90s kid, Bollywood heart. My film diary lives on philmyyshitt 📼" },
+  { id: "late", label: "Late night", emoji: "🌙", card: "from-slate-700 via-sky-800 to-indigo-900", message: "One more episode, they said. Here's my film & TV diary on philmyyshitt 🌙" },
 ];
 
 const WhatsAppIcon = (props) => (
@@ -71,7 +71,7 @@ const ShareModal = ({ isOpen, onClose, user, stats }) => {
       icon: Mail,
       cls: "hover:bg-white/10",
       onClick: () => {
-        window.location.href = `mailto:?subject=${encodeURIComponent(`${user?.fullName || user?.username}'s film diary on Dailies`)}&body=${encodeURIComponent(shareText)}`;
+        window.location.href = `mailto:?subject=${encodeURIComponent(`${user?.fullName || user?.username}'s film diary on philmyyshitt`)}&body=${encodeURIComponent(shareText)}`;
       },
     },
   ];
@@ -80,7 +80,7 @@ const ShareModal = ({ isOpen, onClose, user, stats }) => {
       label: "More",
       icon: Share,
       cls: "hover:bg-white/10",
-      onClick: () => navigator.share({ title: "My Dailies profile", text: vibe.message, url: profileUrl }).catch(() => {}),
+      onClick: () => navigator.share({ title: "My philmyyshitt profile", text: vibe.message, url: profileUrl }).catch(() => {}),
     });
   }
 
@@ -116,7 +116,7 @@ const ShareModal = ({ isOpen, onClose, user, stats }) => {
                 </span>
               </div>
             )}
-            <p className="mt-4 font-brand text-[15px] font-extrabold tracking-tight text-white/90">dailies</p>
+            <p className="mt-4 font-brand text-[15px] font-bold tracking-[-0.045em] text-white/90">philmyyshitt<span className="text-rose-500">.</span></p>
           </div>
         </div>
 

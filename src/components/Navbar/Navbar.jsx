@@ -109,7 +109,7 @@ export default function Navbar() {
       >
         <nav className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
           {/* Logo */}
-          <Link to="/" aria-label="Dailies home" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+          <Link to="/" aria-label="philmyyshitt home" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
             <Logo size={34} />
           </Link>
 

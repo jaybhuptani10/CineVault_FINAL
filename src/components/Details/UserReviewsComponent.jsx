@@ -14,7 +14,7 @@ const VERDICTS = {
   skip: { label: "Skip", emoji: "❌", cls: "bg-red-400/15 text-red-200 ring-red-400/30" },
 };
 
-/** Reviews and verdicts from Dailies members for one title (movie id or "tv-…" id). */
+/** Reviews and verdicts from philmyyshitt members for one title (movie id or "tv-…" id). */
 const UserReviewsComponent = ({ movieId, refreshTrigger, onEdit, emptyHint }) => {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);

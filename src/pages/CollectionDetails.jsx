@@ -12,9 +12,9 @@ const CollectionDetails = () => {
   const { data: c, isLoading, isError, refetch } = useGetCollectionQuery(id);
 
   useEffect(() => {
-    if (c?.name) document.title = `${c.name} · Dailies`;
+    if (c?.name) document.title = `${c.name} · philmyyshitt`;
     return () => {
-      document.title = "Dailies · Your film diary";
+      document.title = "philmyyshitt · Your film diary";
     };
   }, [c?.name]);
 

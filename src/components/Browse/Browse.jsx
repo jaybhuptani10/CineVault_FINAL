@@ -177,7 +177,7 @@ const ResultsPage = ({ kind, params, page, tab, offset }) => {
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-/* "Most anticipated on Dailies" — titles people here marked interested */
+/* "Most anticipated on philmyyshitt" — titles people here marked interested */
 /* ------------------------------------------------------------------ */
 
 const AnticipatedCard = ({ kind, tmdbId, count, rank, onReleased }) => {
@@ -239,7 +239,7 @@ const Anticipated = ({ kind }) => {
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 font-jakarta text-xl font-bold tracking-[-0.01em]">
-            <Flame className="h-5 w-5 text-orange-400" /> Most anticipated on Dailies
+            <Flame className="h-5 w-5 text-orange-400" /> Most anticipated on philmyyshitt
           </h2>
           <p className="mt-0.5 text-sm text-gray-500">What people here have marked &ldquo;I&rsquo;m interested&rdquo; this month.</p>
         </div>

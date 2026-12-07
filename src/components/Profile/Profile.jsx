@@ -335,9 +335,9 @@ const Profile = () => {
   }, [dispatch, userId]);
 
   useEffect(() => {
-    document.title = user?.fullName ? `${user.fullName} · Dailies` : "Your profile · Dailies";
+    document.title = user?.fullName ? `${user.fullName} · philmyyshitt` : "Your profile · philmyyshitt";
     return () => {
-      document.title = "Dailies · Your film diary";
+      document.title = "philmyyshitt · Your film diary";
     };
   }, [user?.fullName]);
 

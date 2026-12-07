@@ -119,9 +119,9 @@ const TvDetails = () => {
   }, [seasons]);
 
   useEffect(() => {
-    if (show?.name) document.title = `${show.name} · Dailies`;
+    if (show?.name) document.title = `${show.name} · philmyyshitt`;
     return () => {
-      document.title = "Dailies · Your film diary";
+      document.title = "philmyyshitt · Your film diary";
     };
   }, [show?.name]);
 
@@ -250,7 +250,7 @@ const TvDetails = () => {
             </Section>
           )}
 
-          <Section title="Reviews" subtitle="From Dailies members">
+          <Section title="Reviews" subtitle="From philmyyshitt members">
             <UserReviewsComponent movieId={tvStoreId(show.id)} refreshTrigger={reviewsVersion} onEdit={() => setEditSignal((n) => n + 1)} />
           </Section>
 

@@ -739,9 +739,9 @@ const Auth = () => {
   const expired = params.get("expired") === "1" || sessionJustExpired();
 
   useEffect(() => {
-    document.title = mode === "signup" ? "Sign up · Dailies" : "Log in · Dailies";
+    document.title = mode === "signup" ? "Sign up · philmyyshitt" : "Log in · philmyyshitt";
     return () => {
-      document.title = "Dailies · Your film diary";
+      document.title = "philmyyshitt · Your film diary";
     };
   }, [mode]);
 
@@ -761,7 +761,7 @@ const Auth = () => {
     clearSessionExpired();
     const first = (data.user.fullName || data.user.username || "").split(" ")[0];
     dispatch((kind === "signup" ? registerSuccess : loginSuccess)({ user: data.user, token: data.token }));
-    toast.success(kind === "signup" ? `Welcome to Dailies, ${first}! 🎬` : `Welcome back, ${first}!`);
+    toast.success(kind === "signup" ? `Welcome to philmyyshitt, ${first}! 🎬` : `Welcome back, ${first}!`);
     // isAuthenticated flips → <Navigate> below takes the user to `redirect`
   };
 
@@ -773,7 +773,7 @@ const Auth = () => {
 
       {/* Minimal header */}
       <header className="relative z-10 mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link to="/" aria-label="Dailies home" className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
+        <Link to="/" aria-label="philmyyshitt home" className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
           <Logo size={32} />
         </Link>
         <Link to="/" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-white/60 transition hover:bg-white/[0.06] hover:text-white">
@@ -871,7 +871,7 @@ const Auth = () => {
             {mode === "signup" ? <SignupForm key="signup" onSuccess={onSuccess} /> : <LoginForm key="login" onSuccess={onSuccess} />}
 
             <p className="mt-7 text-center text-[14px] text-white/45">
-              {mode === "signup" ? "Already have an account? " : "New to Dailies? "}
+              {mode === "signup" ? "Already have an account? " : "New to philmyyshitt? "}
               <button
                 type="button"
                 onClick={() => switchMode(mode === "signup" ? "login" : "signup")}

@@ -111,9 +111,9 @@ const UserProfile = () => {
   }, [isFollowing, targetId]);
 
   useEffect(() => {
-    if (target) document.title = `${target.fullName || target.username} · Dailies`;
+    if (target) document.title = `${target.fullName || target.username} · philmyyshitt`;
     return () => {
-      document.title = "Dailies · Your film diary";
+      document.title = "philmyyshitt · Your film diary";
     };
   }, [target]);
 

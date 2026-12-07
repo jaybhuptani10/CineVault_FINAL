@@ -1,11 +1,11 @@
-# Dailies — your life in films, one day at a time
+# philmyyshitt — your life in films, one day at a time
 
-**Dailies** is a social film and TV diary with a soft spot for Indian cinema. Log what you watch, give it a verdict, build lists, follow friends, and chat about it, from Friday Bollywood releases to world-cinema classics.
+**philmyyshitt** is a social film and TV diary with a soft spot for Indian cinema. Log what you watch, give it a verdict, build lists, follow friends, and chat about it, from Friday Bollywood releases to world-cinema classics.
 
 **Live app:** [cine-vaultt.vercel.app](https://cine-vaultt.vercel.app)
 **Backend repo:** [CineVault_FINAL_Backend](https://github.com/jaybhuptani10/CineVault_FINAL_Backend)
 
-![Dailies landing page](docs/screenshots/landing.png)
+![philmyyshitt landing page](docs/screenshots/landing.png)
 
 ## Features
 
@@ -20,7 +20,7 @@
 - A TV Shows section with seasons and episodes
 - Detail pages for every film, show, person and collection: cast, trailers, where to stream, and recommendations
 - Global search (<kbd>Ctrl</kbd> + <kbd>K</kbd>) across films, shows, people and users
-- "Most anticipated on Dailies" based on what the community is excited about
+- "Most anticipated on philmyyshitt" based on what the community is excited about
 
 **Social**
 - Follow people and get a feed of what they're watching and reviewing
@@ -39,14 +39,14 @@
 | State and data | Redux Toolkit, RTK Query, redux-persist, Axios |
 | Motion | Framer Motion, GSAP, Lenis smooth scrolling |
 | Real-time | Socket.IO client |
-| Data | [TMDB](https://www.themoviedb.org/) (through the Dailies backend) |
+| Data | [TMDB](https://www.themoviedb.org/) (through the philmyyshitt backend) |
 | Hosting | Vercel |
 
 ## Getting started
 
 ### Requirements
 - Node.js 20 or newer
-- The [Dailies backend](https://github.com/jaybhuptani10/CineVault_FINAL_Backend) running locally or deployed
+- The [philmyyshitt backend](https://github.com/jaybhuptani10/CineVault_FINAL_Backend) running locally or deployed
 
 ### Setup
 
@@ -64,7 +64,7 @@ The app runs at http://localhost:5173.
 
 | Variable | Description |
 |---|---|
-| `VITE_BACKEND_URL` | URL of the Dailies backend, e.g. `http://localhost:8000` |
+| `VITE_BACKEND_URL` | URL of the philmyyshitt backend, e.g. `http://localhost:8000` |
 
 No TMDB key is needed in the frontend. All movie data is fetched through the backend, so API credentials never reach the browser.
 

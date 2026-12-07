@@ -47,9 +47,9 @@ const MovieDetails = () => {
   const [editSignal, setEditSignal] = useState(0);
 
   useEffect(() => {
-    if (movie?.title) document.title = `${movie.title} · Dailies`;
+    if (movie?.title) document.title = `${movie.title} · philmyyshitt`;
     return () => {
-      document.title = "Dailies · Your film diary";
+      document.title = "philmyyshitt · Your film diary";
     };
   }, [movie?.title]);
 
@@ -137,7 +137,7 @@ const MovieDetails = () => {
             </Section>
           )}
 
-          <Section title="Reviews" subtitle="From Dailies members">
+          <Section title="Reviews" subtitle="From philmyyshitt members">
             <UserReviewsComponent
               movieId={String(movie.id)}
               refreshTrigger={reviewsVersion}
